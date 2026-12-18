@@ -26,7 +26,11 @@ Each spoken utterance in ISOLET is pre-extracted as 617 real numbers—a vector 
 
 ### 1.2 Intuition for the Quadratic Form $`x^{\mathsf T}Ax`$
 
-For a symmetric square matrix $`A`$, $`x^{\mathsf T}Ax`$ outputs a scalar that acts like a "matrix-weighted score" for vector $`x`$. For example, when $`A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}`$ and $`x = (3, 2)`$:
+For a symmetric square matrix $`A`$, $`x^{\mathsf T}Ax`$ outputs a scalar that acts like a "matrix-weighted score" for vector $`x`$. For example, given
+
+$$A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}, \qquad x = (3, 2)^{\mathsf T},$$
+
+we have
 
 $$x^{\mathsf T}Ax = 3^2 \times 1 + 2^2 \times 100 = 9 + 400 = 409.$$
 
@@ -58,14 +62,19 @@ In `experiments/experiment_matrix.py`, the 25 directions selected by "K-L Mean D
 
 1D variance measures spread: for $`\{1, 2, 3, 7, 8, 9\}`$ (mean 5), the variance is $`\sigma^2 = (16+9+4+4+9+16)/6 = 9.667`$.
 
-Describing the shape of a 2D point cloud requires three numbers: the $`x`$-variance $`\sigma_x^2`$, the $`y`$-variance $`\sigma_y^2`$, and the covariance $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$, assembled into the symmetric covariance matrix $`\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}`$.
+Describing the shape of a 2D point cloud requires three numbers: the $`x`$-variance $`\sigma_x^2`$, the $`y`$-variance $`\sigma_y^2`$, and the covariance $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$, assembled into the symmetric covariance matrix:
+
+$$\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}.$$
 
 ### Hand-Calculated Example
 
 For four points $`(1,1), (2,3), (3,2), (4,4)`$ with mean $`(2.5, 2.5)`$, centering gives $`(-1.5,-1.5), (-0.5,0.5), (0.5,-0.5), (1.5,1.5)`$:
 - $`\sigma_x^2 = \sigma_y^2 = (2.25+0.25+0.25+2.25)/4 = 1.25`$;
-- $`\sigma_{xy} = (2.25-0.25-0.25+2.25)/4 = 1.0`$;
-- Thus $`\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}`$.
+- $`\sigma_{xy} = (2.25-0.25-0.25+2.25)/4 = 1.0`$.
+
+Thus the sample covariance matrix is
+
+$$\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}.$$
 
 $`\sigma_{xy} > 0`$ indicates the cloud is stretched along the bottom-left to top-right diagonal—geometrically a tilted ellipse.
 
@@ -81,7 +90,11 @@ A matrix $`A`$ rotates most vectors, but for an eigenvector $`u`$ it only scales
 
 $$Au = \lambda u.$$
 
-For $`\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix}`$ from Section 3, the eigenvectors are $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$ ($`\lambda_1 = 2.25`$) and $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$ ($`\lambda_2 = 0.25`$). They align exactly with the major and minor axes of the ellipse and are orthogonal (the spectral theorem for real symmetric matrices guarantees real non-negative eigenvalues and mutually orthogonal eigenvectors).
+For the Section 3 covariance matrix
+
+$$\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix},$$
+
+the eigenvectors are $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$ ($`\lambda_1 = 2.25`$) and $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$ ($`\lambda_2 = 0.25`$). They align exactly with the major and minor axes of the ellipse and are orthogonal (the spectral theorem for real symmetric matrices guarantees real non-negative eigenvalues and mutually orthogonal eigenvectors).
 
 ### Why Must the Maximum-Variance Direction Be an Eigenvector?
 
@@ -109,7 +122,11 @@ Given $`S_w = U\Lambda U^{\mathsf T}`$, define the whitening matrix $`W = U\Lamb
 
 $$W^{\mathsf T} S_w W = I.$$
 
-Using the Section 3 matrix, $`W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix}`$, which satisfies $`W^{\mathsf T}\Sigma W = I`$.
+Using the Section 3 matrix, we obtain
+
+$$W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix},$$
+
+which satisfies $`W^{\mathsf T}\Sigma W = I`$.
 
 After whitening, Euclidean distance equals Mahalanobis distance: $`\lVert W^{\mathsf T}(x - \mu) \rVert^2 = (x - \mu)^{\mathsf T}S_w^{-1}(x - \mu)`$. This matches the spherical equal-covariance assumption of the Minimum Distance classifier, boosting its ISOLET accuracy from **87.43%** (196 errors) on raw 617D features to **94.16%** (91 errors) in the 25D whitened LDA space.
 

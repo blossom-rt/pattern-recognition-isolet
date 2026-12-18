@@ -26,7 +26,11 @@ ISOLET 的每条语音已预先提取为 617 个实数，即一个向量 $`x = (
 
 ### 1.2 二次型 $`x^{\mathsf T}Ax`$ 的直觉
 
-对对称方阵 $`A`$，$`x^{\mathsf T}Ax`$ 输出一个标量，可视为“用矩阵 $`A`$ 给向量 $`x`$ 加权打分”。例如 $`A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}`$、$`x = (3, 2)`$ 时：
+对对称方阵 $`A`$，$`x^{\mathsf T}Ax`$ 输出一个标量，可视为“用矩阵 $`A`$ 给向量 $`x`$ 加权打分”。例如取
+
+$$A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}, \qquad x = (3, 2)^{\mathsf T},$$
+
+则有
 
 $$x^{\mathsf T}Ax = 3^2 \times 1 + 2^2 \times 100 = 9 + 400 = 409.$$
 
@@ -58,14 +62,19 @@ $$x^{\mathsf T}Ax = 3^2 \times 1 + 2^2 \times 100 = 9 + 400 = 409.$$
 
 一维方差衡量离散程度：对 $`\{1, 2, 3, 7, 8, 9\}`$（均值 5），方差 $`\sigma^2 = (16+9+4+4+9+16)/6 = 9.667`$。
 
-二维点云的形状需要三个数描述：$`x`$ 方差 $`\sigma_x^2`$、$`y`$ 方差 $`\sigma_y^2`$ 以及协方差 $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$，组成对称协方差矩阵 $`\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}`$。
+二维点云的形状需要三个数描述：$`x`$ 方差 $`\sigma_x^2`$、$`y`$ 方差 $`\sigma_y^2`$ 以及协方差 $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$，组成对称协方差矩阵：
+
+$$\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}.$$
 
 ### 手算示例
 
 四个点 $`(1,1), (2,3), (3,2), (4,4)`$，均值 $`(2.5, 2.5)`$，去均值后为 $`(-1.5,-1.5), (-0.5,0.5), (0.5,-0.5), (1.5,1.5)`$：
 - $`\sigma_x^2 = \sigma_y^2 = (2.25+0.25+0.25+2.25)/4 = 1.25`$；
-- $`\sigma_{xy} = (2.25-0.25-0.25+2.25)/4 = 1.0`$；
-- 故 $`\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}`$。
+- $`\sigma_{xy} = (2.25-0.25-0.25+2.25)/4 = 1.0`$。
+
+由此得到样本协方差矩阵：
+
+$$\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}.$$
 
 $`\sigma_{xy} > 0`$ 表示点云沿左下—右上方向拉长，几何上是一团倾斜的椭圆。
 
@@ -81,7 +90,11 @@ $`\sigma_{xy} > 0`$ 表示点云沿左下—右上方向拉长，几何上是一
 
 $$Au = \lambda u.$$
 
-对第 3 节的 $`\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix}`$，其特征向量为 $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$（$`\lambda_1 = 2.25`$）与 $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$（$`\lambda_2 = 0.25`$），二者恰好对应椭圆的长轴与短轴且互相垂直（实对称矩阵谱定理保证特征值实且非负、特征向量两两正交）。
+对第 3 节的协方差矩阵
+
+$$\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix},$$
+
+其特征向量为 $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$（$`\lambda_1 = 2.25`$）与 $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$（$`\lambda_2 = 0.25`$），二者恰好对应椭圆的长轴与短轴且互相垂直（实对称矩阵谱定理保证特征值实且非负、特征向量两两正交）。
 
 ### 为什么“最大方差方向”一定是特征向量？
 
@@ -109,7 +122,11 @@ PCA 流程：去均值 → 估计协方差矩阵 $`\Sigma`$（或对中心化矩
 
 $$W^{\mathsf T} S_w W = I.$$
 
-以第 3 节矩阵为例，$`W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix}`$，可验证 $`W^{\mathsf T}\Sigma W = I`$。
+以第 3 节矩阵为例，白化矩阵为
+
+$$W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix},$$
+
+可验证 $`W^{\mathsf T}\Sigma W = I`$。
 
 白化后，欧氏距离即马氏距离：$`\lVert W^{\mathsf T}(x - \mu) \rVert^2 = (x - \mu)^{\mathsf T}S_w^{-1}(x - \mu)`$。这恰好满足最小距离分类器的球形等协方差假设，因此 ISOLET 上最小距离准确率由 617 维原特征的 **87.43%**（196 错）跃升至 25 维白化 LDA 空间的 **94.16%**（91 错）。
 

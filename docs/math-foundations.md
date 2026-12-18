@@ -10,7 +10,7 @@ This document complements [`methods-and-faq.md`](methods-and-faq.md): while the 
 
 All mathematical tools in this project connect along a single progression:
 
-$$\text{Data Matrix } X \enspace \longrightarrow \enspace \text{Covariance / Scatter Matrices} \enspace \longrightarrow \enspace \text{Eigen / Singular Value Decomposition} \enspace \longrightarrow \enspace \text{Coordinates \& Whitening} \enspace \longrightarrow \enspace \text{Distance \& Classification} \enspace \longrightarrow \enspace \text{Statistical Inference}$$
+$$\text{Data Matrix } X \enspace \longrightarrow \enspace \text{Covariance / Scatter Matrices} \enspace \longrightarrow \enspace \text{Eigen / Singular Value Decomposition} \enspace \longrightarrow \enspace \text{Coordinates and Whitening} \enspace \longrightarrow \enspace \text{Distance and Classification} \enspace \longrightarrow \enspace \text{Statistical Inference}$$
 
 Specifically, it spans five modules:
 1. **Linear Algebra**: covariance matrices, spectral decomposition of symmetric matrices, quadratic forms, and Singular Value Decomposition (SVD).
