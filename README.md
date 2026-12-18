@@ -13,16 +13,16 @@
 ## Key Findings
 
 1. **Representation is not the bottleneck**
-   - Compressing 617D raw features to a **25D LDA discriminant subspace** ($c - 1 = 25$) improves distance-based classifiers (1-NN: 178 → 99 errors; Minimum Distance: 196 → 91 errors) and, with shrinkage covariance estimation (correcting $\kappa(S_w) = 1.015 \times 10^5$), trails 617D SVM by only **0.51 percentage points**.
-   - The apparent gain of PCA 170D + RBF-SVM (53 vs. 62 errors) is a **kernel-scale artifact** of `gamma='scale'` drifting with feature dimension; once kernel width is normalized by the training-set median squared distance ($\gamma = c / \text{median}(\|x_i - x_j\|^2)$), raw 617D reaches 50 errors as well.
+   - Compressing 617D raw features to a **25D LDA discriminant subspace** ($`c - 1 = 25`$) improves distance-based classifiers (1-NN: 178 → 99 errors; Minimum Distance: 196 → 91 errors) and, with shrinkage covariance estimation (correcting $`\kappa(S_w) = 1.015 \times 10^5`$), trails 617D SVM by only **0.51 percentage points**.
+   - The apparent gain of PCA 170D + RBF-SVM (53 vs. 62 errors) is a **kernel-scale artifact** of `gamma='scale'` drifting with feature dimension; once kernel width is normalized by the training-set median squared distance ($`\gamma = c / \text{median}(\lVert x_i - x_j \rVert^2)`$), raw 617D reaches 50 errors as well.
 
 2. **Classifier capacity and ensembling are not the bottleneck**
    - Training-set 5-fold CV for RBF-SVM yields **96.79%** (50 errors) on a single test evaluation; even oracle test-set selection adds only 2 samples (+0.13 pp).
-   - A 9-member heterogeneous hard-voting ensemble (6 classifiers on 617D + 3 LDA-frontend pipelines) scores **96.34%** (57 errors), trailing the tuned single RBF-SVM by 0.45 pp (McNemar $p = 0.17$, not significant). Pairwise error Jaccard similarity among Linear SVM, RBF-SVM, and MLP reaches **0.51–0.58**, leaving little complementary headroom.
+   - A 9-member heterogeneous hard-voting ensemble (6 classifiers on 617D + 3 LDA-frontend pipelines) scores **96.34%** (57 errors), trailing the tuned single RBF-SVM by 0.45 pp (McNemar $`p = 0.17`$, not significant). Pairwise error Jaccard similarity among Linear SVM, RBF-SVM, and MLP reaches **0.51–0.58**, leaving little complementary headroom.
 
 3. **Class separability within vowel groups is the bottleneck**
    - Across three distinct classifier families, **~80%** of errors fall inside the same vowel group: Minimum Distance **78.0%**, 1-NN **81.8%**, RBF-SVM **81.5%**.
-   - Across all $\binom{26}{2} = 325$ letter pairs, LDA centroid distance correlates strongly with confusion count (Spearman $\rho = -0.408$, $p = 1.83 \times 10^{-14}$), and average pairwise confusion is **16.0× higher** within vowel groups (59 pairs) than across groups (266 pairs).
+   - Across all $`\binom{26}{2} = 325`$ letter pairs, LDA centroid distance correlates strongly with confusion count (Spearman $`\rho = -0.408`$, $`p = 1.83 \times 10^{-14}`$), and average pairwise confusion is **16.0× higher** within vowel groups (59 pairs) than across groups (266 pairs).
    - Collapsing the 26 letters into **8 vowel groups** and retraining the exact same pipelines drives accuracy near saturation:
      - Shrinkage LDA + Minimum Distance: **94.55% → 98.65%**
      - Raw 617D + 1-NN: **88.58% → 98.33%** (+152 test samples)
