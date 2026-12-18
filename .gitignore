@@ -1,0 +1,32 @@
+# Raw UCI ISOLET dataset files (~38.7 MB, download via scripts/download_data.py)
+experiments/isolet/*.data
+experiments/isolet/*.Z
+experiments/isolet/*.zip
+experiments/isolet/isolet.info
+experiments/isolet/isolet.names
+
+# Intermediate caches & runtime logs
+experiments/output/cache_*.npy
+experiments/output/*.log
+experiments/output/*.txt
+
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Office temporary & lock files
+~$*
+*.tmp

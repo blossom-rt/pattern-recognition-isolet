@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this code, experimental results, or technical notes, please cite this repository."
+type: software
+title: "Error Structure and Representation Redundancy in Isolated-Letter Speech Recognition (ISOLET)"
+authors:
+  - alias: "blossom-rt"
+repository-code: "https://github.com/blossom-rt/pattern-recognition-isolet"
+url: "https://github.com/blossom-rt/pattern-recognition-isolet"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-18"
+keywords:
+  - pattern-recognition
+  - speech-recognition
+  - isolet
+  - linear-discriminant-analysis
+  - error-analysis
+  - dimensionality-reduction
