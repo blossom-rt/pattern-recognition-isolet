@@ -1,193 +1,195 @@
-# 数学基础直觉指南（从零讲起）
+# Mathematical Foundations: An Intuitive Guide (From Scratch)
 
-本文档面向线性代数与概率统计基础较薄弱的读者，与严谨推导版 [`math-foundations.md`](math-foundations.md) 配套。全篇遵循三条原则：
+[English](math-from-scratch.md) | [简体中文](math-from-scratch_zh.md)
 
-1. **先给结论，再给推导，最后落到 ISOLET 实验数字**；
-2. **所有高维概念都配以 2–3 维可手算的小例子**（617 维与 2 维的几何结构完全一致，区别仅在于维度数量）；
-3. **每个概念均附“回到 ISOLET”小节**，直接对应 `experiments/` 中的实测结果。
+This guide is written for readers with a lighter background in linear algebra and probability/statistics, and pairs with the formal derivations in [`math-foundations.md`](math-foundations.md). It follows three principles throughout:
+
+1. **Conclusion first, derivation second, ISOLET numbers last**;
+2. **Every high-dimensional concept is illustrated with a 2D–3D hand-calculable example** (617D shares the exact same geometry as 2D, differing only in coordinate count);
+3. **Every concept includes a "Back to ISOLET" note** tied directly to the empirical results in `experiments/`.
 
 ---
 
-## 1. 符号与矩阵基础
+## 1. Notation and Matrix Basics
 
-### 1.1 样本、点云与数据矩阵
+### 1.1 Samples, Point Clouds, and the Data Matrix
 
-ISOLET 的每条语音已预先提取为 617 个实数，即一个向量 $`x = (x_1, x_2, \dots, x_{617})`$，可视为 617 维空间中的一个点；26 个字母即 26 团点云。全部 7797 条样本按行堆叠构成矩阵 $`X \in \mathbb{R}^{7797 \times 617}`$（官方训练集为 $`6238 \times 617`$）。
+Each spoken utterance in ISOLET is pre-extracted as 617 real numbers—a vector $`x = (x_1, x_2, \dots, x_{617})`$, which can be viewed as a point in 617-dimensional space; the 26 English letters form 26 point clouds. Stacking all 7,797 samples as rows yields the data matrix $`X \in \mathbb{R}^{7797 \times 617}`$ (the official training split is $`6238 \times 617`$).
 
-| 符号 | 含义 |
+| Symbol | Meaning |
 |---|---|
-| $`x^{\mathsf T}`$ | 向量转置（列向量转行向量） |
-| $`\sum_{i=1}^{n}`$ | 求和记号 |
-| $`\lVert x \rVert`$ | 欧氏范数（向量长度），$`\lVert x \rVert^2 = \sum_k x_k^2`$ |
-| $`x^{\mathsf T}y`$ | 内积 $`\sum_k x_k y_k`$，度量同向程度 |
-| $`\mathrm{Var}(\cdot),\enspace  E[\cdot]`$ | 方差与期望（均值） |
+| $`x^{\mathsf T}`$ | Vector transpose (column vector to row vector) |
+| $`\sum_{i=1}^{n}`$ | Summation operator |
+| $`\lVert x \rVert`$ | Euclidean norm (vector length), $`\lVert x \rVert^2 = \sum_k x_k^2`$ |
+| $`x^{\mathsf T}y`$ | Inner product $`\sum_k x_k y_k`$, measuring directional alignment |
+| $`\mathrm{Var}(\cdot),\enspace E[\cdot]`$ | Variance and expectation (mean) |
 
-### 1.2 二次型 $`x^{\mathsf T}Ax`$ 的直觉
+### 1.2 Intuition for the Quadratic Form $`x^{\mathsf T}Ax`$
 
-对对称方阵 $`A`$，$`x^{\mathsf T}Ax`$ 输出一个标量，可视为“用矩阵 $`A`$ 给向量 $`x`$ 加权打分”。例如 $`A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}`$、$`x = (3, 2)`$ 时：
+For a symmetric square matrix $`A`$, $`x^{\mathsf T}Ax`$ outputs a scalar that acts like a "matrix-weighted score" for vector $`x`$. For example, when $`A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}`$ and $`x = (3, 2)`$:
 
 $$x^{\mathsf T}Ax = 3^2 \times 1 + 2^2 \times 100 = 9 + 400 = 409.$$
 
-对角元越大的维度权重越高——这正是后文特征尺度问题的几何直觉。
+Dimensions with larger diagonal entries carry greater weight—this is the geometric intuition behind the feature-scaling issue below.
 
 ---
 
-## 2. 欧氏距离与特征尺度陷阱
+## 2. Euclidean Distance and the Feature-Scale Trap
 
-两点 $`x, y`$ 的平方欧氏距离为 $`\lVert x - y \rVert^2 = \sum_k (x_k - y_k)^2`$，对每一维**等权相加**。当各维波动幅度相差悬殊时，等权距离会失效。
+The squared Euclidean distance between two points $`x, y`$ is $`\lVert x - y \rVert^2 = \sum_k (x_k - y_k)^2`$, which sums every dimension with **equal weight**. When feature scales differ by orders of magnitude, unweighted distance breaks down.
 
-### 手算反例
+### Hand-Calculated Counterexample
 
-设两类样本：
-- A 类中心 $`(0, 0)`$，B 类中心 $`(1, 1)`$；
-- 两类在 $`x`$ 方向波动均为 $`\pm 10`$（高噪声、几乎无判别力），在 $`y`$ 方向波动均为 $`\pm 0.1`$（精确的判别方向）。
+Consider two classes:
+- Class A centered at $`(0, 0)`$, Class B centered at $`(1, 1)`$;
+- Both classes fluctuate by $`\pm 10`$ along $`x`$ (high noise, almost no discriminative power) and by $`\pm 0.1`$ along $`y`$ (sharp discriminative direction).
 
-测试点 $`(5, 0)`$（其 $`y`$ 坐标完全吻合 A 类中心）：
-- **直接算欧氏距离**：到 A 为 $`\sqrt{5^2 + 0^2} = 5.00`$，到 B 为 $`\sqrt{4^2 + (-1)^2} = 4.12`$ → **误判为 B**。
-- **先按各维标准差缩放（$`x/10,\enspace  y/0.1`$）再算距离**：到 A 为 $`\sqrt{0.5^2 + 0^2} = 0.50`$，到 B 为 $`\sqrt{0.4^2 + (-10)^2} = 10.01`$ → **准确判为 A**。
+For a test point $`(5, 0)`$ (whose $`y`$-coordinate matches Class A exactly):
+- **Raw Euclidean distance**: to A is $`\sqrt{5^2 + 0^2} = 5.00`$, to B is $`\sqrt{4^2 + (-1)^2} = 4.12`$ → **misclassified as B**.
+- **After rescaling by standard deviation ($`x/10,\enspace y/0.1`$):** to A is $`\sqrt{0.5^2 + 0^2} = 0.50`$, to B is $`\sqrt{0.4^2 + (-10)^2} = 10.01`$ → **correctly classified as A**.
 
-### 回到 ISOLET
+### Back to ISOLET
 
-在 `experiments/experiment_matrix.py` 中，“K-L 均值鉴别选择”选出的 25 个方向未做白化，各维方差跨越数个数量级，导致最小距离与 1-NN 测错高达 **297 / 290**；而先白化再投影的“K-L 均值鉴别压缩”（等价于 LDA）在同一批分类器上仅错 **91 / 99**。差别正在于是否拉平了类内尺度。
-
----
-
-## 3. 方差、协方差与数据椭球
-
-一维方差衡量离散程度：对 $`\{1, 2, 3, 7, 8, 9\}`$（均值 5），方差 $`\sigma^2 = (16+9+4+4+9+16)/6 = 9.667`$。
-
-二维点云的形状需要三个数描述：$`x`$ 方差 $`\sigma_x^2`$、$`y`$ 方差 $`\sigma_y^2`$ 以及协方差 $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$，组成对称协方差矩阵 $`\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}`$。
-
-### 手算示例
-
-四个点 $`(1,1), (2,3), (3,2), (4,4)`$，均值 $`(2.5, 2.5)`$，去均值后为 $`(-1.5,-1.5), (-0.5,0.5), (0.5,-0.5), (1.5,1.5)`$：
-- $`\sigma_x^2 = \sigma_y^2 = (2.25+0.25+0.25+2.25)/4 = 1.25`$；
-- $`\sigma_{xy} = (2.25-0.25-0.25+2.25)/4 = 1.0`$；
-- 故 $`\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}`$。
-
-$`\sigma_{xy} > 0`$ 表示点云沿左下—右上方向拉长，几何上是一团倾斜的椭圆。
-
-### 回到 ISOLET
-
-617 维协方差矩阵有 $`617 \times 618 / 2 \approx 1.9 \times 10^5`$ 个独立参数，而训练样本仅 6238 条，参数远多于样本，因此直接估计的协方差矩阵存在明显病态风险。
+In `experiments/experiment_matrix.py`, the 25 directions selected by "K-L Mean Discriminant Selection" are **unwhitened**, so their variances span several orders of magnitude; Minimum Distance and 1-NN suffer **297 / 290** test errors. In contrast, "K-L Mean Discriminant Compression" (which whitens first, equivalent to LDA) achieves **91 / 99** errors on the exact same classifiers. The difference comes entirely from equalizing within-class scales.
 
 ---
 
-## 4. 特征值、特征向量与拉格朗日乘子
+## 3. Variance, Covariance, and Data Ellipsoids
 
-矩阵 $`A`$ 作用在多数向量上会改变其方向，但对特征向量 $`u`$ 仅作伸缩：
+1D variance measures spread: for $`\{1, 2, 3, 7, 8, 9\}`$ (mean 5), the variance is $`\sigma^2 = (16+9+4+4+9+16)/6 = 9.667`$.
+
+Describing the shape of a 2D point cloud requires three numbers: the $`x`$-variance $`\sigma_x^2`$, the $`y`$-variance $`\sigma_y^2`$, and the covariance $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$, assembled into the symmetric covariance matrix $`\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}`$.
+
+### Hand-Calculated Example
+
+For four points $`(1,1), (2,3), (3,2), (4,4)`$ with mean $`(2.5, 2.5)`$, centering gives $`(-1.5,-1.5), (-0.5,0.5), (0.5,-0.5), (1.5,1.5)`$:
+- $`\sigma_x^2 = \sigma_y^2 = (2.25+0.25+0.25+2.25)/4 = 1.25`$;
+- $`\sigma_{xy} = (2.25-0.25-0.25+2.25)/4 = 1.0`$;
+- Thus $`\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}`$.
+
+$`\sigma_{xy} > 0`$ indicates the cloud is stretched along the bottom-left to top-right diagonal—geometrically a tilted ellipse.
+
+### Back to ISOLET
+
+A 617D covariance matrix has $`617 \times 618 / 2 \approx 1.9 \times 10^5`$ free parameters, whereas the official training set has only 6,238 samples. With far more parameters than samples, direct covariance estimation is severely ill-conditioned.
+
+---
+
+## 4. Eigenvalues, Eigenvectors, and Lagrange Multipliers
+
+A matrix $`A`$ rotates most vectors, but for an eigenvector $`u`$ it only scales its length:
 
 $$Au = \lambda u.$$
 
-对第 3 节的 $`\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix}`$，其特征向量为 $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$（$`\lambda_1 = 2.25`$）与 $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$（$`\lambda_2 = 0.25`$），二者恰好对应椭圆的长轴与短轴且互相垂直（实对称矩阵谱定理保证特征值实且非负、特征向量两两正交）。
+For $`\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix}`$ from Section 3, the eigenvectors are $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$ ($`\lambda_1 = 2.25`$) and $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$ ($`\lambda_2 = 0.25`$). They align exactly with the major and minor axes of the ellipse and are orthogonal (the spectral theorem for real symmetric matrices guarantees real non-negative eigenvalues and mutually orthogonal eigenvectors).
 
-### 为什么“最大方差方向”一定是特征向量？
+### Why Must the Maximum-Variance Direction Be an Eigenvector?
 
-在约束 $`g(w) = w^{\mathsf T}w = 1`$ 下最大化投影方差 $`f(w) = w^{\mathsf T}\Sigma w`$，极值点处目标梯度与约束梯度必平行（$`\nabla f = \lambda \nabla g`$）。构造拉格朗日函数：
+To maximize projected variance $`f(w) = w^{\mathsf T}\Sigma w`$ subject to unit norm $`g(w) = w^{\mathsf T}w = 1`$, the objective gradient and constraint gradient must be parallel at any extremum ($`\nabla f = \lambda \nabla g`$). Forming the Lagrangian:
 
 $$L(w, \lambda) = w^{\mathsf T}\Sigma w - \lambda(w^{\mathsf T}w - 1), \qquad \frac{\partial L}{\partial w} = 2\Sigma w - 2\lambda w = 0 \implies \Sigma w = \lambda w.$$
 
-左乘 $`w^{\mathsf T}`$ 得 $`w^{\mathsf T}\Sigma w = \lambda`$，故特征值本身就是该方向的投影方差。
+Left-multiplying by $`w^{\mathsf T}`$ gives $`w^{\mathsf T}\Sigma w = \lambda`$, so the eigenvalue itself equals the projected variance along that direction.
 
 ---
 
-## 5. PCA：步骤、样本量效应与局限
+## 5. PCA: Procedure, Sample-Size Effect, and Limitations
 
-PCA 流程：去均值 → 估计协方差矩阵 $`\Sigma`$（或对中心化矩阵直接作 SVD）→ 按特征值降序取前 $`d`$ 个特征向量组成 $`W`$ → 投影 $`y = W^{\mathsf T}(x - \mu)`$。
+PCA pipeline: center the data → estimate the covariance matrix $`\Sigma`$ (or apply SVD directly to the centered matrix) → take the top $`d`$ eigenvectors by descending eigenvalue to form $`W`$ → project $`y = W^{\mathsf T}(x - \mu)`$.
 
-- **累计方差贡献率**：$`r(d) = \frac{\sum_{i=1}^d \lambda_i}{\sum_{i=1}^p \lambda_i}`$。第 3 节例子中 $`r(1) = 2.25 / 2.5 = 90\%`$。
-- **样本量越多，95% 所需维数反而越多**：在 ISOLET 上，样本量 3898 / 6238 / 7797 对应的 95% 维数分别为 **166 / 170 / 173**。原因在于小样本下头部特征值受 Marchenko–Pastur 上偏因子 $`(1 + \sqrt{p/n})^2`$ 抬升（1.95 → 1.73 → 1.64），累计曲线虚陡；样本变多后估计更准、长尾显现，需要更多维度凑齐 95%。
-- **无监督局限**：PCA 不利用类别标签。语音中方差最大的方向常由说话人音色与通道决定，而非字母类别。前两主成分仅占 33.8% 方差，PCA 170 维下 1-NN 仍为 88.45%（180 错），不如 25 维 LDA（93.65%，99 错）。
+- **Cumulative variance ratio**: $`r(d) = \frac{\sum_{i=1}^d \lambda_i}{\sum_{i=1}^p \lambda_i}`$. In the Section 3 example, $`r(1) = 2.25 / 2.5 = 90\%`$.
+- **Why more samples require *more* dimensions to reach 95% variance**: On ISOLET, fitting PCA on 3,898 / 6,238 / 7,797 samples requires **166 / 170 / 173** dimensions for 95% variance. With fewer samples, the top sample eigenvalues are inflated by the Marchenko–Pastur upward bias factor $`(1 + \sqrt{p/n})^2`$ (1.95 → 1.73 → 1.64), making the cumulative curve artificially steep; as $`n`$ grows, spectral estimation becomes more accurate and the true long tail emerges, requiring more dimensions to reach 95%.
+- **Unsupervised limitation**: PCA ignores class labels. In speech data, the largest-variance directions often reflect speaker timbre and channel effects rather than letter identity. The top two principal components capture only 33.8% of total variance, and 1-NN on 170D PCA still scores 88.45% (180 errors), far behind 25D LDA (93.65%, 99 errors).
 
 ---
 
-## 6. 白化：将椭球揉成正球
+## 6. Whitening: Turning an Ellipsoid into a Unit Sphere
 
-对 $`S_w = U\Lambda U^{\mathsf T}`$，令白化矩阵 $`W = U\Lambda^{-1/2}`$：先用 $`U`$ 旋转对齐主轴，再用 $`\Lambda^{-1/2}`$ 将各轴按标准差缩放到 1，使得
+Given $`S_w = U\Lambda U^{\mathsf T}`$, define the whitening matrix $`W = U\Lambda^{-1/2}`$: $`U`$ rotates the coordinate frame to align with the principal axes, and $`\Lambda^{-1/2}`$ rescales every axis by its standard deviation to unit length, yielding
 
 $$W^{\mathsf T} S_w W = I.$$
 
-以第 3 节矩阵为例，$`W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix}`$，可验证 $`W^{\mathsf T}\Sigma W = I`$。
+Using the Section 3 matrix, $`W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix}`$, which satisfies $`W^{\mathsf T}\Sigma W = I`$.
 
-白化后，欧氏距离即马氏距离：$`\lVert W^{\mathsf T}(x - \mu) \rVert^2 = (x - \mu)^{\mathsf T}S_w^{-1}(x - \mu)`$。这恰好满足最小距离分类器的球形等协方差假设，因此 ISOLET 上最小距离准确率由 617 维原特征的 **87.43%**（196 错）跃升至 25 维白化 LDA 空间的 **94.16%**（91 错）。
+After whitening, Euclidean distance equals Mahalanobis distance: $`\lVert W^{\mathsf T}(x - \mu) \rVert^2 = (x - \mu)^{\mathsf T}S_w^{-1}(x - \mu)`$. This matches the spherical equal-covariance assumption of the Minimum Distance classifier, boosting its ISOLET accuracy from **87.43%** (196 errors) on raw 617D features to **94.16%** (91 errors) in the 25D whitened LDA space.
 
-> **实现要点**：`scipy.linalg.eigh(S_b, S_w)` 返回的向量已满足 $`w^{\mathsf T}S_w w = 1`$（白化），切忌再按欧氏范数对列归一化，否则会破坏白化并增大测错。
-
----
-
-## 7. 全方差分解与 LDA 的 $`c - 1`$ 维上限
-
-### 一维手算验证
-
-设 A = $`\{1, 2, 3\}`$（均值 2），B = $`\{7, 8, 9\}`$（均值 8），总均值 5：
-- 总方差 $`S_t = 9.667`$；
-- 类内散布 $`S_w = \frac{(1+0+1)+(1+0+1)}{6} = 0.667`$；
-- 类间散布 $`S_b = \frac{3(2-5)^2 + 3(8-5)^2}{6} = 9`$；
-- 校验：$`S_w + S_b = 0.667 + 9 = 9.667 = S_t`$。
-
-### 为什么 26 类 LDA 至多只有 25 维？
-
-类间散布 $`S_b = \sum_{i=1}^c P_i(\mu_i - \mu)(\mu_i - \mu)^{\mathsf T}`$ 是 $`c`$ 个秩一矩阵的加权和，且满足 $`\sum_{i=1}^c P_i(\mu_i - \mu) = 0`$。例如 3 类中心 $`(0,0), (1,0), (0,1)`$ 仅张成一个 2 维平面（$`3 - 1 = 2`$）。因此 $`\mathrm{rank}(S_b) \le c - 1`$，26 类最多只有 **25 个**非零鉴别方向，与原始特征是 617 维还是更高维无关。
+> **Implementation note**: Generalized eigenvectors returned by `scipy.linalg.eigh(S_b, S_w)` already satisfy $`w^{\mathsf T}S_w w = 1`$ (whitened). Do **not** re-normalize columns to unit Euclidean norm, as doing so destroys whitening and increases test errors.
 
 ---
 
-## 8. Fisher 准则与收缩协方差估计
+## 7. Total Variance Decomposition and the $`c - 1`$ Dimensionality Cap of LDA
 
-Fisher 准则最大化类间与类内散布之比 $`J(w) = \frac{w^{\mathsf T}S_b w}{w^{\mathsf T}S_w w}`$，对 $`w`$ 的数乘缩放不变，因此可令分母 $`w^{\mathsf T}S_w w = 1`$，由拉格朗日乘子法导出广义特征值问题 $`S_b w = \lambda S_w w`$。
+### 1D Hand-Calculated Verification
 
-由于 ISOLET 上 $`S_w`$ 的条件数高达 $`1.015 \times 10^5`$，极小特征值方向上的估计噪声会在白化时被放大。采用保迹收缩估计 $`\hat{S}_w = (1-\alpha)S_w + \alpha\frac{\mathrm{tr}(S_w)}{p}I`$ 可以抬升极小特征值：
+Let Class A = $`\{1, 2, 3\}`$ (mean 2) and Class B = $`\{7, 8, 9\}`$ (mean 8), with overall mean 5:
+- Total scatter $`S_t = 9.667`$;
+- Within-class scatter $`S_w = \frac{(1+0+1)+(1+0+1)}{6} = 0.667`$;
+- Between-class scatter $`S_b = \frac{3(2-5)^2 + 3(8-5)^2}{6} = 9`$;
+- Check: $`S_w + S_b = 0.667 + 9 = 9.667 = S_t`$.
 
-- **手算直觉**：若特征值为 $`(100, 1, 0.0001)`$（条件数 $`10^6`$），均值 33.7，取 $`\alpha = 0.1`$ 后新特征值约为 $`(93.4, 4.27, 3.37)`$，条件数瞬间降至 28。
-- **回到 ISOLET**：收缩 LDA 使 25 维 1-NN 从 99 错降至 85 错（94.55%），RBF-SVM 达 70 错（95.51%，与 617 维原特征仅差 0.51 pp）。
+### Why Does 26-Class LDA Have At Most 25 Dimensions?
 
----
-
-## 9. 分类器直觉与核宽陷阱
-
-1. **最小距离**：找最近类中心，等价于等协方差球形高斯下的贝叶斯决策，极度依赖尺度（原特征 87.43% → 白化 LDA 94.16%）。
-2. **$`k`$ 近邻**：无分布假设，但高维下距离区分度退化。在 ISOLET 原特征上，1-NN 为 88.58%（178 错），5-NN 为 91.28%（136 错）。在九成员集成投票中，**5-NN** 虽然个体精度最低，但与线性 SVM 的错误 Jaccard 系数仅 **0.253**（多样性最高），因此对投票具有独特互补价值。
-3. **SVM 与 RBF 核宽耦合**：SVM 最大化分类间隔，解仅由支持向量决定。RBF 核 $`K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)`$ 中，`sklearn` 默认 `gamma='scale'` 等于 $`\frac{1}{p \cdot \mathrm{Var}(X)}`$，会随特征维数 $`p`$ 变化。按训练集中位平方距离归一 $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ 后，同一 $`c`$ 下 617 维原特征与 170 维 PCA 表现几乎一致（$`C=1, c=2`$ 时 53 错 vs. 52 错），证明原表 2 中 PCA+RBF 的 53 错是默认核宽随维数漂移的假象。
+Between-class scatter $`S_b = \sum_{i=1}^c P_i(\mu_i - \mu)(\mu_i - \mu)^{\mathsf T}`$ is a weighted sum of $`c`$ rank-1 matrices subject to the linear constraint $`\sum_{i=1}^c P_i(\mu_i - \mu) = 0`$. Just as 3 class centroids $`(0,0), (1,0), (0,1)`$ span at most a 2D plane ($`3 - 1 = 2`$), we always have $`\mathrm{rank}(S_b) \le c - 1`$. Thus 26 classes admit at most **25** non-zero discriminant directions, regardless of whether the raw feature dimension is 617 or higher.
 
 ---
 
-## 10. 古典 MDS 与 t-SNE
+## 8. Fisher's Criterion and Shrinkage Covariance Estimation
 
-- **古典 MDS**：仅给定两两距离矩阵 $`D`$，通过双中心化 $`B = -\frac{1}{2} J D^{\odot 2} J`$ 还原出内积矩阵 $`X_c X_c^{\mathsf T}`$。对三点 $`A(0,0), B(3,0), C(0,4)`$（距离 3, 4, 5），可手算得 $`B_{11} = -\frac{1}{2}(0 - \frac{25}{3} - \frac{25}{3} + \frac{100}{9}) = 2.778`$，恰好等于中心化后 $`A'(-1, -4/3)`$ 的内积 $`1 + \frac{16}{9} = 2.778`$。因此**古典 MDS 与 PCA 在数学上完全等价**（ISOLET 二维残差 $`1.53 \times 10^{-15}`$）。
-- **t-SNE**：用高维高斯邻域概率匹配低维重尾 $`t`$ 分布，最小化 KL 散度。由于仅保持局部邻域而不保持全局距离，二维 t-SNE 上依赖全局类中心的最小距离错误率高达 **33.55%**（准确率 66.45%，523 错），而依赖局部近邻的 1-NN 错误率为 **15.14%**（准确率 84.86%，236 错）。
+Fisher's criterion maximizes the ratio of between-class to within-class scatter $`J(w) = \frac{w^{\mathsf T}S_b w}{w^{\mathsf T}S_w w}`$. Because $`J(w)`$ is invariant to scalar scaling of $`w`$, we fix $`w^{\mathsf T}S_w w = 1`$ and apply Lagrange multipliers to obtain the generalized eigenvalue problem $`S_b w = \lambda S_w w`$.
 
----
+On ISOLET, $`S_w`$ has condition number $`\kappa(S_w) = 1.015 \times 10^5`$, so estimation noise along tiny-eigenvalue directions is amplified during whitening. Trace-preserving shrinkage $`\hat{S}_w = (1-\alpha)S_w + \alpha\frac{\mathrm{tr}(S_w)}{p}I`$ lifts the smallest eigenvalues:
 
-## 11. 统计显著性：差异是否超出噪声？
-
-1. **分辨率与置信区间**：测试集 $`N = 1559`$，**1 个样本 = 0.064 pp**，96% 附近 95% 置信区间宽度约 **±0.97 pp**。CV 选参 RBF-SVM（96.79%，50 错，95% CI `[95.92%, 97.67%]`）与九成员投票（96.34%，57 错）仅差 7 个样本（0.45 pp），置信区间高度重叠。
-2. **配对 McNemar 检验**：只看两模型判断不一致的样本（仅 A 错 $`b`$ 个、仅 B 错 $`c`$ 个），统计量 $`\chi^2 = \frac{(|b-c|-1)^2}{b+c}`$。
-   - 1-NN vs. 教科书 LDA + 1-NN：$`b = 130, c = 51 \Rightarrow \chi^2 = 33.61, p = 6.72 \times 10^{-9}`$（极显著）；
-   - CV 选参 RBF-SVM vs. 九成员投票：$`b = 6, c = 13 \Rightarrow \chi^2 = 1.89, p = 0.1687`$（不显著）。
-3. **Spearman 秩相关**：混淆次数分布高度右偏，按排名计算相关对极端值稳健，ISOLET 325 对上 $`\rho = -0.408, p = 1.83 \times 10^{-14}`$。
-4. **多重比较**：8 次独立检验在 $`\alpha = 0.05`$ 下至少出现一次假阳性的概率达 $`1 - 0.95^8 = 34\%`$，因此仅将 $`p < 10^{-4}`$ 作为强结论。
+- **Hand-calculated intuition**: If eigenvalues are $`(100, 1, 0.0001)`$ (condition number $`10^6`$, mean 33.7), setting $`\alpha = 0.1`$ shifts them to roughly $`(93.4, 4.27, 3.37)`$, dropping the condition number to 28.
+- **Back to ISOLET**: Shrinkage LDA cuts 25D 1-NN errors from 99 to 85 (94.55%), and brings 25D RBF-SVM to 70 errors (95.51%—trailing 617D raw features by only 0.51 pp).
 
 ---
 
-## 12. 常见概念疑问速查
+## 9. Classifier Intuition and the Kernel-Width Trap
 
-- **为什么特征值不能为负？** 因为 $`w^{\mathsf T}\Sigma w = \mathrm{Var}(w^{\mathsf T}x) \ge 0`$，协方差矩阵半正定。
-- **为什么降维后 1-NN 大幅改善而线性 SVM 反而变差？** 1-NN 无法剔除 617 维中的噪声方向，LDA 替它筛选并白化（178 → 99 错）；而 SVM 自身通过最大间隔即可在 617 维选定边界，压缩到 25 维反而丢失部分边界信息（62 → 教科书 LDA 94 错 / 收缩 LDA 103 错）。
-- **为什么二维嵌入下所有分类器都偏低？** 26 个类在 617 维中类中心平均间距约为类内离散度的 3 倍，压缩到 2 维必然产生大量几何重叠。
-- **96.79% 是不是靠测试集调参调出来的？** 不是。默认线性 SVM 即达 96.02%；调参 RBF-SVM（96.79%，50 错）的超参 `C=10, c=2` 严格由训练集 5 折交叉验证选出，测试集仅评估一次。
+1. **Minimum Distance**: Assigns a sample to the nearest class centroid; equivalent to Bayes optimal decision under spherical equal-covariance Gaussians, hence highly sensitive to feature scaling (raw 87.43% → whitened LDA 94.16%).
+2. **$`k`$-Nearest Neighbors**: Distribution-free, but Euclidean distance concentration degrades performance in high dimensions. On raw ISOLET features, 1-NN scores 88.58% (178 errors) and 5-NN scores 91.28% (136 errors). In the 9-member voting ensemble, **5-NN** has the lowest individual accuracy yet the lowest error Jaccard similarity with Linear SVM (**0.253**), providing the highest complementary diversity.
+3. **SVM and RBF Kernel-Width Coupling**: SVM maximizes the classification margin, with the boundary determined solely by support vectors. In the RBF kernel $`K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)`$, `scikit-learn`'s default `gamma='scale'` equals $`\frac{1}{p \cdot \mathrm{Var}(X)}`$ and drifts with feature dimension $`p`$. Normalizing kernel width by the training-set median squared distance $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ makes raw 617D and 170D PCA match closely at the same $`c`$ (53 vs. 52 errors at $`C=1, c=2`$), proving that the 53 errors of PCA + RBF-SVM in Table 1 are a default-hyperparameter scaling artifact rather than a dimensionality-reduction gain.
 
 ---
 
-## 13. 一页纸公式速查
+## 10. Classical MDS and t-SNE
 
-| 公式 | 直觉含义 | 对应实验 |
+- **Classical MDS**: Given only a pairwise distance matrix $`D`$, double centering $`B = -\frac{1}{2} J D^{\odot 2} J`$ recovers the inner-product Gram matrix $`X_c X_c^{\mathsf T}`$. For three points $`A(0,0), B(3,0), C(0,4)`$ (distances 3, 4, 5), hand calculation gives $`B_{11} = -\frac{1}{2}(0 - \frac{25}{3} - \frac{25}{3} + \frac{100}{9}) = 2.778`$, which equals the squared norm $`1 + \frac{16}{9} = 2.778`$ of centered $`A'(-1, -4/3)`$. Thus **classical MDS is mathematically identical to PCA** (2D ISOLET residual $`1.53 \times 10^{-15}`$).
+- **t-SNE**: Matches high-dimensional Gaussian neighborhood probabilities to a low-dimensional heavy-tailed $`t`$-distribution by minimizing KL divergence. Because it preserves local neighborhoods rather than global distances, Minimum Distance (which relies on global centroids) suffers a **33.55%** error rate (66.45% accuracy, 523 errors) on 2D t-SNE, whereas local 1-NN achieves **15.14%** error (84.86% accuracy, 236 errors).
+
+---
+
+## 11. Statistical Significance: Is a Difference Above Noise?
+
+1. **Resolution and Confidence Intervals**: With test size $`N = 1559`$, **1 sample = 0.064 pp**, and a 95% confidence interval near 96% spans roughly **±0.97 pp**. CV-tuned RBF-SVM (96.79%, 50 errors, 95% CI `[95.92%, 97.67%]`) and the 9-member ensemble (96.34%, 57 errors) differ by only 7 samples (0.45 pp), with heavily overlapping CIs.
+2. **Paired McNemar's Test**: Examines only discordant samples ($`b`$ wrong by A only, $`c`$ wrong by B only), with continuity-corrected statistic $`\chi^2 = \frac{(\lvert b-c \rvert - 1)^2}{b+c}`$:
+   - 1-NN vs. Textbook LDA + 1-NN: $`b = 130, c = 51 \Rightarrow \chi^2 = 33.61, p = 6.72 \times 10^{-9}`$ (highly significant);
+   - CV-tuned RBF-SVM vs. 9-member ensemble: $`b = 6, c = 13 \Rightarrow \chi^2 = 1.89, p = 0.1687`$ (not significant).
+3. **Spearman Rank Correlation**: Pairwise confusion counts are heavily right-skewed; rank correlation is robust to outliers and yields $`\rho = -0.408, p = 1.83 \times 10^{-14}`$ across all 325 ISOLET letter pairs.
+4. **Multiple Comparisons**: Running 8 independent tests at $`\alpha = 0.05`$ yields a $`1 - 0.95^8 = 34\%`$ chance of at least one false positive, so only $`p < 10^{-4}`$ is treated as strong statistical evidence.
+
+---
+
+## 12. Quick Conceptual FAQ
+
+- **Why can't covariance eigenvalues be negative?** Because $`w^{\mathsf T}\Sigma w = \mathrm{Var}(w^{\mathsf T}x) \ge 0`$, so every covariance matrix is positive semi-definite.
+- **Why does LDA dramatically improve 1-NN while slightly hurting Linear SVM?** 1-NN cannot filter out noisy directions in 617D space, so LDA's supervision and whitening help hugely (178 → 99 errors). SVM already learns optimal margin weights in 617D, so compressing to 25D discards some boundary information (62 → 94 errors for textbook LDA, 103 for shrinkage LDA).
+- **Why do all classifiers perform poorly in 2D embeddings?** In 617D, average inter-class centroid separation is roughly 3× the within-class spread; projecting 26 classes into 2D inevitably forces severe geometric overlap.
+- **Was 96.79% cherry-picked on the test set?** No. Default Linear SVM already reaches 96.02%, and the tuned RBF-SVM (96.79%, 50 errors) selected `C=10, c=2` strictly via 5-fold CV on the training set before a single test-set evaluation.
+
+---
+
+## 13. One-Page Formula Cheat Sheet
+
+| Formula | Intuitive Meaning | Role in ISOLET |
 |---|---|---|
-| $`w^{\mathsf T}\Sigma w = \mathrm{Var}(w^{\mathsf T}x)`$ | 投影方差等于协方差二次型 | PCA / LDA 起点 |
-| $`\Sigma w = \lambda w`$ | 特征方向只伸缩不转向 | PCA |
-| $`W^{\mathsf T}S_w W = I`$ | 白化：把椭球压成单位球 | LDA 输出坐标 |
-| $`(x-\mu)^{\mathsf T}S_w^{-1}(x-\mu)`$ | 马氏距离（消除尺度差异） | 最小距离分类器提升 |
-| $`S_t = S_w + S_b`$ | 总方差 = 类内 + 类间 | PCA 与 LDA 的分水岭 |
-| $`\mathrm{rank}(S_b) \le c - 1`$ | 鉴别方向数受类别数约束 | 26 类 → 25 维 |
-| $`\hat{S}_w = (1-\alpha)S_w + \alpha\frac{\mathrm{tr}(S_w)}{p}I`$ | 收缩正则化抬升极小特征值 | 修正 $`\kappa(S_w) = 1.015 \times 10^5`$ |
-| $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ | 维数无关 RBF 核宽 | 消除 `gamma='scale'` 耦合假象 |
-| $`B = -\frac{1}{2}JD^{\odot 2}J`$ | 双中心化还原内积矩阵 | 古典 MDS = PCA |
-| $`\chi^2 = \frac{(\lvert b - c \rvert - 1)^2}{b + c}`$ | 配对 McNemar 检验 | 区分真实提升与有限样本噪声 |
+| $`w^{\mathsf T}\Sigma w = \mathrm{Var}(w^{\mathsf T}x)`$ | Projected variance = covariance quadratic form | Starting point for PCA / LDA |
+| $`\Sigma w = \lambda w`$ | Eigenvectors scale without rotating | PCA |
+| $`W^{\mathsf T}S_w W = I`$ | Whitening: turn ellipsoid into unit sphere | LDA output coordinates |
+| $`(x-\mu)^{\mathsf T}S_w^{-1}(x-\mu)`$ | Mahalanobis distance (scale-invariant) | Explains Minimum Distance gain |
+| $`S_t = S_w + S_b`$ | Total scatter = within-class + between-class | Separates PCA from LDA |
+| $`\mathrm{rank}(S_b) \le c - 1`$ | Discriminant rank capped by class count | 26 classes → at most 25D |
+| $`\hat{S}_w = (1-\alpha)S_w + \alpha\frac{\mathrm{tr}(S_w)}{p}I`$ | Shrinkage lifts tiny eigenvalues | Fixes $`\kappa(S_w) = 1.015 \times 10^5`$ |
+| $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ | Dimension-invariant RBF kernel width | Removes `gamma='scale'` artifact |
+| $`B = -\frac{1}{2}JD^{\odot 2}J`$ | Double centering recovers Gram matrix | Classical MDS = PCA |
+| $`\chi^2 = \frac{(\lvert b - c \rvert - 1)^2}{b + c}`$ | Paired McNemar's test | Separates real gains from sample noise |

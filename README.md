@@ -84,10 +84,10 @@ pattern-recognition-isolet/
 │       ├── dims-vs-accuracy.png       # Paper Fig. 1
 │       ├── error-structure.png        # Paper Fig. 2
 │       └── pca2d-centroids.png        # Supplementary 2D PCA centroid map
-├── docs/                              # Standalone technical notes (Chinese)
-│   ├── math-from-scratch.md           # Linear algebra, PCA, LDA & whitening intuition
-│   ├── math-foundations.md            # Formal derivations: KL transform, Fisher LDA, SVM, MDS, t-SNE
-│   └── methods-and-faq.md             # Experimental design, statistical rigor & technical FAQ
+├── docs/                              # Bilingual technical notes (English & Chinese)
+│   ├── math-from-scratch.md           # Linear algebra, PCA, LDA & whitening intuition (EN / _zh.md)
+│   ├── math-foundations.md            # Formal derivations: KL, Fisher LDA, SVM, MDS, t-SNE (EN / _zh.md)
+│   └── methods-and-faq.md             # Experimental design, statistical rigor & FAQ (EN / _zh.md)
 └── scripts/
     └── download_data.py               # Cross-platform UCI ISOLET dataset downloader
 ```
@@ -128,9 +128,9 @@ python experiments/run_all.py
 
 ## Companion Technical Notes (`docs/`)
 
-- [`docs/math-from-scratch.md`](docs/math-from-scratch.md): Intuitive walkthrough of covariance, eigendecomposition, PCA, LDA whitening, and shrinkage regularization.
-- [`docs/math-foundations.md`](docs/math-foundations.md): Rigorous derivations of K-L transform, Fisher criterion, generalized eigenproblems, SVM dual/RBF kernel, classical MDS, t-SNE, and McNemar's test.
-- [`docs/methods-and-faq.md`](docs/methods-and-faq.md): End-to-end experimental protocol, methodological safeguards against data leakage, and technical Q&A.
+- [`docs/math-from-scratch.md`](docs/math-from-scratch.md) ([中文](docs/math-from-scratch_zh.md)): Intuitive walkthrough of covariance, eigendecomposition, PCA, LDA whitening, and shrinkage regularization.
+- [`docs/math-foundations.md`](docs/math-foundations.md) ([中文](docs/math-foundations_zh.md)): Rigorous derivations of K-L transform, Fisher criterion, generalized eigenproblems, SVM dual/RBF kernel, classical MDS, t-SNE, and McNemar's test.
+- [`docs/methods-and-faq.md`](docs/methods-and-faq.md) ([中文](docs/methods-and-faq_zh.md)): End-to-end experimental protocol, methodological safeguards against data leakage, and technical Q&A.
 
 ---
 

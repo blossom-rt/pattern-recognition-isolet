@@ -84,10 +84,10 @@ pattern-recognition-isolet/
 │       ├── dims-vs-accuracy.png       # 论文图 1
 │       ├── error-structure.png        # 论文图 2
 │       └── pca2d-centroids.png        # 补充图：二维 PCA 类中心分布
-├── docs/                              # 配套公开技术文档
-│   ├── math-from-scratch.md           # 数学直觉篇：方差、协方差、PCA、LDA 白化与收缩估计
-│   ├── math-foundations.md            # 数学推导篇：KL 变换、Fisher 准则、SVM、MDS、t-SNE 与检验
-│   └── methods-and-faq.md             # 实验方法论、防泄漏口径与技术 FAQ
+├── docs/                              # 配套中英双语技术文档（默认英文，*_zh.md 为中文）
+│   ├── math-from-scratch_zh.md        # 数学直觉篇：方差、协方差、PCA、LDA 白化与收缩估计（EN: math-from-scratch.md）
+│   ├── math-foundations_zh.md         # 数学推导篇：KL 变换、Fisher 准则、SVM、MDS、t-SNE 与检验（EN: math-foundations.md）
+│   └── methods-and-faq_zh.md          # 实验方法论、防泄漏口径与技术 FAQ（EN: methods-and-faq.md）
 └── scripts/
     └── download_data.py               # 跨平台 UCI ISOLET 数据集自动下载脚本
 ```
@@ -128,9 +128,9 @@ python experiments/run_all.py
 
 ## 配套技术文档（`docs/`）
 
-- [`docs/math-from-scratch.md`](docs/math-from-scratch.md)：从零讲透方差、协方差矩阵、特征分解、PCA、LDA 白化及收缩正则化。
-- [`docs/math-foundations.md`](docs/math-foundations.md)：系统推导 KL 变换、Fisher 准则与广义特征值问题、SVM 对偶与核方法、古典 MDS、t-SNE 及 McNemar 检验。
-- [`docs/methods-and-faq.md`](docs/methods-and-faq.md)：完整实验设计口径、防数据泄漏规范与常见技术问题解答。
+- [`docs/math-from-scratch_zh.md`](docs/math-from-scratch_zh.md)（[English](docs/math-from-scratch.md)）：从零讲透方差、协方差矩阵、特征分解、PCA、LDA 白化及收缩正则化。
+- [`docs/math-foundations_zh.md`](docs/math-foundations_zh.md)（[English](docs/math-foundations.md)）：系统推导 KL 变换、Fisher 准则与广义特征值问题、SVM 对偶与核方法、古典 MDS、t-SNE 及 McNemar 检验。
+- [`docs/methods-and-faq_zh.md`](docs/methods-and-faq_zh.md)（[English](docs/methods-and-faq.md)）：完整实验设计口径、防数据泄漏规范与常见技术问题解答。
 
 ---
 

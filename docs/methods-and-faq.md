@@ -1,99 +1,101 @@
-# 实验方法论、口径规范与技术 FAQ
+# Experimental Methodology, Protocols, and Technical FAQ
 
-本文档系统说明 ISOLET 孤立字母语音识别瓶颈诊断实验的设计逻辑、数据口径、统计检验原则以及常见技术问题解答，与主报告 `paper/paper.pdf` 及 `experiments/` 代码保持完全一致的数值口径。
+[English](methods-and-faq.md) | [简体中文](methods-and-faq_zh.md)
 
----
-
-## 0. 研究问题与总体结论
-
-ISOLET（Isolated Letter Speech Recognition）由 150 名说话人各朗读两遍 26 个英文字母、并预先提取为 617 维声学特征构成。本项目的核心目标不是通过堆叠模型刷新榜单，而是回答一个诊断性问题：
-
-> **为什么在 ISOLET 官方说话人不重叠划分上，更换表示、更换分类器或构建集成投票，测试准确率均停滞在 ~96% 附近？**
-
-实验将这一现象拆解为三个可独立检验的假设：
-1. **表示瓶颈**：特征冗余或维度不足导致判别信息丢失；
-2. **分类器容量瓶颈**：单模型容量不足或超参未充分优化；
-3. **类别可分性瓶颈**：特定字母对在声学特征空间中本身高度重叠。
-
-受控实验逐一排除了前两种假设，并证实瓶颈来自第三点：在三种机制迥异的分类器上，**78.0%–81.8%** 的错误集中在共享同一主元音的字母组内（如 M–N、B–E、P–T）；将 26 类按元音合并为 8 组并重训同一流水线后，准确率跃升至 **98.33%–99.42%**。
+This document details the experimental design, evaluation protocols, statistical rigor safeguards, and technical Q&A for the ISOLET bottleneck diagnosis study, staying numerically consistent with [`paper/paper.pdf`](../paper/paper.pdf) and all scripts in `experiments/`.
 
 ---
 
-## 1. 数据集与划分口径
+## 0. Research Question and Main Conclusion
 
-### 1.1 数据构成
+ISOLET (Isolated Letter Speech Recognition) consists of 150 speakers each uttering the 26 English letters twice, pre-extracted into 617 acoustic features. Rather than chasing leaderboard tweaks, this project addresses a diagnostic question:
 
-- **来源**：Cole & Fanty (1991), UCI ML Repository #54（[DOI: 10.24432/C51G69](https://doi.org/10.24432/C51G69)）。
-- **样本量**：理论满额为 $`150 \times 26 \times 2 = 7800`$ 条；实际包含 **7797 条**，缺失 3 条原始录音（字母 F 缺 2 条共 298 条，字母 M 缺 1 条共 299 条，其余 24 类各 300 条）。
-- **特征向量**：每条样本为预先提取的 **617 维实数向量**（包含谱系数与轮廓特征）。UCI 官方文档未提供逐维物理语义，因此本项目将其视为给定声学特征向量，不作逐维语音学归因，而是借助**英语字母名元音分组**这一外部先验知识解释误差结构。
+> **Why do switching representations, upgrading classifiers, tuning hyperparameters, or building ensembles all stall near ~96% accuracy on ISOLET's official speaker-disjoint split?**
 
-### 1.2 官方说话人不重叠划分 vs. 随机划分
+We decompose this ceiling into three independently testable hypotheses:
+1. **Representation bottleneck**: feature redundancy or insufficient dimensionality discards discriminative information;
+2. **Classifier-capacity bottleneck**: individual models lack capacity or are under-tuned;
+3. **Class-separability bottleneck**: specific letter pairs inherently overlap in the acoustic feature space.
 
-- **官方划分**：`isolet1+2+3+4.data`（6238 条，120 名说话人）作训练集，`isolet5.data`（1559 条，30 名说话人）作测试集，训练与测试说话人完全不重叠，符合说话人无关（speaker-independent）部署场景。
-- **随机划分的泄漏效应**（`experiments/experiment_speaker.py`）：若忽略说话人边界进行 80/20 随机划分（5 个随机种子均值），线性 SVM 准确率由 96.02% 虚高至 96.77%（**+0.75 pp**）。在固定训练集下将测试对象从“同一批人的第二遍发音”切换为“30 名陌生说话人”时，线性 SVM 下降 **0.71 pp**，而依赖局部样例的 1-NN 下降 **3.56 pp**。这为全项目坚持官方划分提供了直接量化依据。
+Controlled experiments rule out the first two hypotheses and confirm the third: across three distinct classifier families, **78.0%–81.8%** of test errors occur within same-vowel letter groups (e.g., M–N, B–E, P–T). Collapsing the 26 classes into 8 vowel groups and retraining the exact same pipelines drives accuracy to **98.33%–99.42%**.
 
 ---
 
-## 2. 特征表示与降维方法
+## 1. Dataset and Splitting Protocol
 
-### 2.1 K-L 变换与主成分分析（PCA）
+### 1.1 Data Composition
 
-PCA 在去均值后对总体散布矩阵 $`\Sigma = \frac{1}{n}X_c^{\mathsf T}X_c`$ 作正交分解，取累计方差贡献率达到 95% 的前 $`d`$ 个主方向。
+- **Source**: Cole & Fanty (1991), UCI ML Repository #54 ([DOI: 10.24432/C51G69](https://doi.org/10.24432/C51G69)).
+- **Sample count**: The full design is $`150 \times 26 \times 2 = 7800`$ utterances; the released dataset contains **7,797 samples**, missing 3 recordings (letter F has 298 samples, M has 299, and the remaining 24 classes have 300 each).
+- **Feature vector**: Each sample is a pre-extracted **617-dimensional real vector** (spectral coefficients and contour features). Because UCI does not provide a per-dimension physical mapping, we treat it as a fixed acoustic representation and interpret error structure using **English letter-name vowel groups** as an external phonetic prior.
 
-- **样本量对 95% 维数的影响**：在同一数据集上，拟合样本数分别为 3898（50/50 划分）、6238（官方训练集）与 7797（全样本）时，达到 95% 累计方差分别需要 **166、170、173 维**。样本量越少，样本协方差头部特征值受 Marchenko–Pastur 上偏因子 $`(1+\sqrt{p/n})^2`$ 影响越明显，累计方差曲线越陡峭，所需维数反而越少。
-- **无监督局限**：PCA 不使用类别标签。在语音数据中，最大方差方向往往对应说话人音色、音量与通道差异而非字母类别。前两主成分累计解释方差仅 33.8%，PCA 170 维上 1-NN 测错 180 个（88.45%），与 617 维原特征（178 错，88.58%）基本持平。
+### 1.2 Official Speaker-Disjoint Split vs. Random Split
 
-### 2.2 Fisher 准则与线性鉴别分析（LDA）
+- **Official split**: `isolet1+2+3+4.data` (6,238 samples, 120 speakers) for training and `isolet5.data` (1,559 samples, 30 disjoint speakers) for testing—matching realistic speaker-independent deployment.
+- **Speaker leakage in random splits** (`experiments/experiment_speaker.py`): Ignoring speaker boundaries with an 80/20 random split (5-seed average) inflates Linear SVM accuracy from 96.02% to 96.77% (**+0.75 pp**). Holding the training set fixed and switching test evaluation from "second utterance of the same speakers" to "30 unseen speakers" drops Linear SVM by **0.71 pp**, while exemplar-based 1-NN drops by **3.56 pp**. This directly quantifies why all main experiments enforce the official speaker-disjoint split.
 
-LDA 最大化广义瑞利商 $`J(w) = \frac{w^{\mathsf T}S_b w}{w^{\mathsf T}S_w w}`$，求解广义特征值问题 $`S_b w = \lambda S_w w`$：
+---
 
-1. **结构性维数上限 $`c - 1 = 25`$**：$`S_b = \sum_{i=1}^{c} P_i(\mu_i - \mu)(\mu_i - \mu)^{\mathsf T}`$ 为 $`c`$ 个秩一矩阵之和，且满足 $`\sum_{i=1}^{c} P_i(\mu_i - \mu) = 0`$，故 $`\mathrm{rank}(S_b) \le c - 1 = 25`$，与原始特征维数无关。
-2. **白化性质（$`S_w`$ 正交归一）**：`scipy.linalg.eigh(S_b, S_w)` 返回的投影向量天然满足 $`w^{\mathsf T}S_w w = 1`$，使投影空间的类内协方差为单位阵（白化）。**不可对投影矩阵再做列单位范数归一化**，否则白化性质被破坏，导致欧氏距离失真（在官方划分的 1559 个测试样本上，保留白化的教科书 LDA 与 K-L 均值鉴别压缩在 5 种分类器上的测错数逐位一致，均为 91/99/83/94/81 错）。
-3. **收缩正则化修正**：训练集 $`S_w`$ 的条件数达 $`\kappa(S_w) = 1.015 \times 10^5`$，白化会放大极小特征值方向上的估计噪声。采用 Ledoit–Wolf 收缩估计 $`\hat{S}_w = (1-\alpha)S_w + \alpha\frac{\mathrm{tr}(S_w)}{p}I`$ 后，25 维 LDA 下的最小距离由 91 错（94.16%）降至 85 错（94.55%），1-NN 由 99 错（93.65%）降至 85 错（94.55%），RBF-SVM 达 70 错（95.51%，与 617 维原特征 96.02% 仅差 **0.51 pp**）。
+## 2. Feature Representations and Dimensionality Reduction
 
-### 2.3 K-L 鉴别变体对照
+### 2.1 K-L Transform and Principal Component Analysis (PCA)
 
-| 变体 | 构造方式 | 测试错数（最小距离 / 1-NN） | 现象与机理 |
+PCA centers the data, performs orthogonal eigendecomposition on $`\Sigma = \frac{1}{n}X_c^{\mathsf T}X_c`$, and retains the top $`d`$ directions explaining 95% of cumulative variance.
+
+- **Sample-size effect on 95% dimension**: Fitting PCA on 3,898 (50/50 split), 6,238 (official train), and 7,797 (all samples) requires **166, 170, and 173 dimensions**, respectively. Fewer samples amplify the Marchenko–Pastur upward bias $`(1+\sqrt{p/n})^2`$ on leading eigenvalues, artificially steepening the cumulative curve and reducing the apparent 95% dimension.
+- **Unsupervised limitation**: PCA ignores labels; dominant speech variance directions often capture speaker timbre, loudness, and channel variation rather than letter identity. The top two PCs explain only 33.8% of variance, and 1-NN on 170D PCA makes 180 errors (88.45%), virtually unchanged from raw 617D features (178 errors, 88.58%).
+
+### 2.2 Fisher's Criterion and Linear Discriminant Analysis (LDA)
+
+LDA maximizes the generalized Rayleigh quotient $`J(w) = \frac{w^{\mathsf T}S_b w}{w^{\mathsf T}S_w w}`$ via the generalized eigenproblem $`S_b w = \lambda S_w w`$:
+
+1. **Structural dimensionality cap $`c - 1 = 25`$**: $`S_b = \sum_{i=1}^{c} P_i(\mu_i - \mu)(\mu_i - \mu)^{\mathsf T}`$ sums $`c`$ rank-1 matrices subject to $`\sum_{i=1}^{c} P_i(\mu_i - \mu) = 0`$, so $`\mathrm{rank}(S_b) \le c - 1 = 25`$ regardless of input dimensionality.
+2. **Whitening property ($`S_w`$-orthonormality)**: Projection vectors from `scipy.linalg.eigh(S_b, S_w)` satisfy $`w^{\mathsf T}S_w w = 1`$, making within-class covariance the identity matrix. **Never re-normalize projection columns to unit Euclidean norm**, as doing so breaks whitening and distorts distances. Retaining whitening makes textbook LDA and K-L Mean Discriminant Compression produce identical error counts across all 5 classifiers on the 1,559 official test samples (91 / 99 / 83 / 94 / 81).
+3. **Shrinkage regularization**: The training-set condition number is $`\kappa(S_w) = 1.015 \times 10^5`$, causing whitening to amplify tail noise. Applying Ledoit–Wolf shrinkage $`\hat{S}_w = (1-\alpha)S_w + \alpha\frac{\mathrm{tr}(S_w)}{p}I`$ cuts 25D LDA Minimum Distance errors from 91 (94.16%) to 85 (94.55%), 1-NN from 99 (93.65%) to 85 (94.55%), and brings RBF-SVM to 70 errors (95.51%, within **0.51 pp** of raw 617D at 96.02%).
+
+### 2.3 Comparison of K-L Discriminant Variants
+
+| Variant | Construction | Test Errors (Min-Dist / 1-NN) | Behavior & Mechanism |
 |---|---|---:|---|
-| K-L 均值鉴别选择 | 在 $`S_w`$ 特征基上按 $`J_j = u_j^{\mathsf T}S_b u_j / \lambda_j`$ 选前 25 维（不白化） | 297 / 290 | 未白化导致各维方差跨多个数量级，欧氏距离被少数高幅值维度主导 |
-| K-L 均值鉴别压缩 | 先对 $`S_w`$ 白化，再对白化后 $`S_b'`$ 做 K-L 取前 25 维 | 91 / 99 | 数学上与教科书 LDA 张成同一子空间，5 种分类器测错数逐格一致 |
-| K-L 方差鉴别选择 | 按类内方差占比 $`\tilde{r}_{ij} = P_i \sigma_{ij}^2 / \lambda_j`$ 的熵升序选 25 维 | 2565 / 2691（50/50 划分） | 除以极小特征值 $`\lambda_j`$ 放大了尾端噪声，且方差准则与欧氏均值模板不匹配 |
+| K-L Mean Discriminant Selection | Select top 25 $`S_w`$ eigenvectors by $`J_j = u_j^{\mathsf T}S_b u_j / \lambda_j`$ (unwhitened) | 297 / 290 | Unwhitened variances span orders of magnitude; high-amplitude axes dominate Euclidean distance |
+| K-L Mean Discriminant Compression | Whiten $`S_w`$, then apply K-L to whitened $`S_b'`$ (top 25D) | 91 / 99 | Spans the exact same subspace as textbook LDA; identical error counts across all 5 classifiers |
+| K-L Variance Discriminant Selection | Select top 25D by ascending entropy of within-class variance shares $`\tilde{r}_{ij} = P_i \sigma_{ij}^2 / \lambda_j`$ | 2,565 / 2,691 (50/50 split) | Dividing by tiny $`\lambda_j`$ amplifies tail noise; variance criterion mismatches Euclidean centroid templates |
 
-### 2.4 古典 MDS 与 t-SNE
+### 2.4 Classical MDS and t-SNE
 
-- **古典 MDS**：对平方距离矩阵作双中心化 $`B = -\frac{1}{2} J D^{\odot 2} J`$ 后特征分解。当数据已中心化时，古典 MDS 在数学上等价于 PCA（二维对齐相对残差 $`1.53 \times 10^{-15}`$），且明显区别于 `sklearn.manifold.MDS` 默认的迭代度量 MDS（SMACOF）。
-- **t-SNE**：最小化高维高斯邻域概率与低维重尾 $`t`$ 分布之间的 KL 散度，仅保持局部邻域而不保持全局距离。因此在二维 t-SNE 嵌入上，依赖全局类中心的最小距离分类器错误率高达 **33.55%**（523 错，准确率 66.45%），而仅依赖局部近邻的 1-NN 错误率为 **15.14%**（236 错，准确率 84.86%）。这直接体现了“表示几何性质必须与分类器归纳偏置匹配”。
-
----
-
-## 3. 分类器、核宽耦合与集成投票
-
-### 3.1 RBF 核宽度与特征维数的耦合（`experiment_gamma.py`）
-
-表 2 中 PCA 170 维 + RBF-SVM 得 53 错，看似优于 617 维原特征的 62 错。原因在于 `sklearn` 默认 `gamma='scale'` 定义为 $`\gamma = \frac{1}{p \cdot \mathrm{Var}(X)}`$，与特征维数 $`p`$ 强耦合。将核宽按训练集中位平方距离归一为维数无关参数 $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ 后，在相同 $`c`$ 下原特征与 PCA 表现几乎一致（$`C=1, c=2`$ 时分别为 53 错与 52 错；$`C=10, c=2`$ 时原特征可达 50 错）。这说明 53 错是默认超参随维数漂移的假象，并非降维收益。
-
-### 3.2 严格无泄漏的超参选择（`experiment_tuning.py`）
-
-为排除测试集选参带来的乐观偏差，超参网格 $`C \in \{1, 3, 10\}`$、$`c \in \{0.5, 1, 2, 5\}`$ 仅在 6238 个训练样本上执行 5 折分层交叉验证。CV 选中 `C=10, c=2`（训练集 CV 97.39%），在 `isolet5` 上单次评估得 **96.79%**（50 错，95% CI `[95.92%, 97.67%]`）。即便直接在测试集上取网格最优，也仅多对 2 个样本（+0.13 pp），说明 96%–97% 的平台并非欠调参所致。
-
-### 3.3 集成投票与错误相关性（`experiment_fusion.py`）
-
-九成员异质硬投票（6 种 617 维分类器 + 3 种收缩 LDA 前端流水线）测试准确率为 **96.34%**（57 错），较选参单模型 RBF-SVM（96.79%，50 错）低 0.45 pp（McNemar 检验 $`b=6, c=13, p=0.17`$，不显著）。
-
-根本原因在于成员间的高错误相关性：
-- 强模型之间（线性 SVM、RBF-SVM、MLP）两两错误集合的 Jaccard 相似系数高达 **0.51–0.58**；
-- 5-NN 个体精度较低（91.28%），但与线性 SVM 的错误 Jaccard 仅为 **0.253**，具有最高互补多样性；
-- 九个成员在 **22 个测试样本**上同时判错，因此任意投票策略的理论上限仅为 **98.59%**。
+- **Classical MDS**: Applies eigendecomposition to the doubly centered squared distance matrix $`B = -\frac{1}{2} J D^{\odot 2} J`$. On centered data, classical MDS is mathematically identical to PCA (2D aligned relative residual $`1.53 \times 10^{-15}`$) and differs from `sklearn.manifold.MDS`'s iterative metric MDS (SMACOF).
+- **t-SNE**: Minimizes KL divergence between high-dimensional Gaussian neighborhoods and a low-dimensional heavy-tailed $`t`$-distribution, preserving local neighborhoods rather than global distances. Consequently, on 2D t-SNE, global-centroid Minimum Distance suffers **33.55%** error (523 errors, 66.45% accuracy), while local 1-NN achieves **15.14%** error (236 errors, 84.86% accuracy)—a direct illustration of matching representation geometry to classifier inductive bias.
 
 ---
 
-## 4. 错误结构分析与元音组合并对照
+## 3. Classifiers, Kernel-Width Coupling, and Ensembling
 
-### 4.1 先验元音分组（`experiment_error.py`）
+### 3.1 RBF Kernel-Width Coupling with Dimensionality (`experiment_gamma.py`)
 
-依据英语字母名发音的主元音，在查看分类结果前将 26 类划分为 8 组：
+In Table 1, 170D PCA + RBF-SVM gets 53 errors, seemingly beating raw 617D (62 errors). This occurs because `scikit-learn`'s default `gamma='scale'` ($`\gamma = \frac{1}{p \cdot \mathrm{Var}(X)}`$) couples tightly with feature dimension $`p`$. Re-parameterizing kernel width via the training-set median squared distance $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ makes raw 617D and PCA perform nearly identically at matched $`c`$ (53 vs. 52 errors at $`C=1, c=2`$; raw 617D reaches 50 errors at $`C=10, c=2`$). The apparent PCA advantage under default settings is therefore a kernel-scale artifact.
 
-| 主元音 | 字母 | 类数 |
+### 3.2 Leakage-Free Hyperparameter Selection (`experiment_tuning.py`)
+
+To prevent optimistic bias from tuning on the test set, the grid $`C \in \{1, 3, 10\}`$, $`c \in \{0.5, 1, 2, 5\}`$ is evaluated strictly via 5-fold stratified CV on the 6,238 training samples. CV selects `C=10, c=2` (97.39% training CV), which scores **96.79%** (50 errors, 95% CI `[95.92%, 97.67%]`) on a single `isolet5` evaluation. Even oracle test-set grid selection improves by only 2 samples (+0.13 pp), confirming that the 96%–97% plateau is not due to under-tuning.
+
+### 3.3 Ensembling and Error Correlation (`experiment_fusion.py`)
+
+A 9-member heterogeneous hard-voting ensemble (6 classifiers on 617D + 3 shrinkage-LDA frontend pipelines) achieves **96.34%** (57 errors), trailing the single CV-tuned RBF-SVM (96.79%, 50 errors) by 0.45 pp (McNemar $`b=6, c=13, p=0.17`$, not significant).
+
+The root cause is strong error correlation across models:
+- Strong models (Linear SVM, RBF-SVM, MLP) share pairwise error Jaccard similarities of **0.51–0.58**;
+- 5-NN has lower standalone accuracy (91.28%) but the lowest error Jaccard similarity with Linear SVM (**0.253**), offering the highest complementary diversity;
+- All 9 members fail simultaneously on **22 test samples**, capping any voting rule at a theoretical ceiling of **98.59%**.
+
+---
+
+## 4. Error Structure Analysis and Vowel-Collapse Intervention
+
+### 4.1 A Priori Vowel Grouping (`experiment_error.py`)
+
+Before inspecting classification errors, the 26 letters are partitioned into 8 groups strictly by the primary vowel of their English letter names:
+
+| Primary Vowel | Letters | Count |
 |---|---|---:|
 | `/eɪ/` | A, H, J, K | 4 |
 | `/iː/` | B, C, D, E, G, P, T, V, Z | 9 |
@@ -104,79 +106,79 @@ LDA 最大化广义瑞利商 $`J(w) = \frac{w^{\mathsf T}S_b w}{w^{\mathsf T}S_w
 | `/ɑːr/` | R | 1 |
 | `/w/` | W | 1 |
 
-- **跨分类器一致性**：最小距离 **78.0%**、1-NN **81.8%**、RBF-SVM **81.5%** 的测试错误落在同元音组内。
-- **几何与混淆的相关性**：在全部 $`\binom{26}{2} = 325`$ 个无序类对中（同组 59 对、跨组 266 对），LDA 质心距离与对称混淆次数的 Spearman 秩相关为 $`\rho = -0.408`$（$`p = 1.83 \times 10^{-14}`$）。组内平均质心距离为跨组的 0.75 倍（12.22 vs. 16.20），而每对平均混淆次数是跨组的 **16.0 倍**（1.20 vs. 0.075）。最易混类对为 M–N（15 次）、B–E（10 次）、P–T（6 次）。
-- **为何选用 Spearman 秩相关**：325 对的混淆次数高度右偏（绝大多数为 0，极少数达 10–15），Spearman 基于秩次计算，对极端值稳健且不要求线性关系。需明确质心距离是发音相似性的**几何代理变量**，相关不直接等同因果。
+- **Cross-classifier consistency**: Within-vowel-group errors account for **78.0%** (Minimum Distance), **81.8%** (1-NN), and **81.5%** (RBF-SVM) of all test errors.
+- **Geometry vs. confusion**: Across all $`\binom{26}{2} = 325`$ unordered letter pairs (59 within-group, 266 cross-group), LDA centroid distance correlates negatively with symmetric confusion count (Spearman $`\rho = -0.408`$, $`p = 1.83 \times 10^{-14}`$). Within-group centroid distance averages 0.75× that of cross-group pairs (12.22 vs. 16.20), while mean pairwise confusion is **16.0× higher** (1.20 vs. 0.075). The most confused pairs are M–N (15), B–E (10), and P–T (6).
+- **Why Spearman rank correlation**: Confusion counts across 325 pairs are heavily right-skewed (mostly 0, with a few pairs at 10–15); Spearman is robust to extreme values and does not assume linearity. Centroid distance serves as a **geometric proxy** for phonetic similarity rather than a direct causal claim.
 
-### 4.2 元音组合并干预实验（`experiment_collapse.py`）
+### 4.2 Vowel-Collapse Intervention (`experiment_collapse.py`)
 
-保持特征、训练集与分类器不变，仅将标签粒度从 26 个字母合并为 8 个元音组并重训整套流水线（LDA 相应拟合至 $`8 - 1 = 7`$ 维）：
+Holding features, training split, and classifiers fixed, we collapse the 26 letter labels into the 8 vowel groups and retrain each pipeline from scratch (LDA accordingly fits $`8 - 1 = 7`$ dimensions):
 
-| 流水线 | 26 类准确率 | 26 类折算 8 组（不重训） | 按 8 组重训 |
+| Pipeline | 26-Class Acc | 26-Class Mapped to 8 Groups (No Retrain) | Retrained on 8 Groups |
 |---|---:|---:|---:|
-| 收缩 LDA + 最小距离 | 94.55%（85 错） | 98.59%（22 错） | **98.65%**（21 错） |
-| 收缩 LDA + 1-NN | 94.55%（85 错） | 98.72%（20 错） | **98.72%**（20 错） |
-| 617 维原特征 + 1-NN | 88.58%（178 错） | 97.63%（37 错） | **98.33%**（26 错，+152 样本） |
-| 617 维原特征 + RBF-SVM | 96.02%（62 错） | 99.10%（14 错） | **99.42%**（9 错） |
+| Shrinkage LDA + Min-Dist | 94.55% (85 err) | 98.59% (22 err) | **98.65%** (21 err) |
+| Shrinkage LDA + 1-NN | 94.55% (85 err) | 98.72% (20 err) | **98.72%** (20 err) |
+| Raw 617D + 1-NN | 88.58% (178 err) | 97.63% (37 err) | **98.33%** (26 err, +152 samples) |
+| Raw 617D + RBF-SVM | 96.02% (62 err) | 99.10% (14 err) | **99.42%** (9 err) |
 
-三条机制不同的流水线在合并后全部逼近饱和，直接证实 26 类中的残余错误主要来自同元音组内细分。
+All pipelines saturate near 98.3%–99.4% once within-vowel distinctions are removed, confirming that residual 26-class errors stem primarily from within-group consonant discrimination.
 
 ---
 
-## 5. 统计显著性与口径边界（`experiment_significance.py`）
+## 5. Statistical Significance and Scope Boundaries (`experiment_significance.py`)
 
-在 $`N = 1559`$ 的测试集上，**1 个样本 = 0.064 个百分点**，96% 附近的单模型 95% 置信区间宽度约为 **±0.97 pp**。因此对同一测试集上的模型差异必须使用带连续性校正的配对 McNemar 检验：
+On $`N = 1559`$ test samples, **1 sample = 0.064 pp**, and a single model's 95% CI near 96% spans roughly **±0.97 pp**. Model comparisons on the shared test set therefore use the continuity-corrected paired McNemar's test:
 
-| 配对比较 | 仅前者错 ($`b`$) | 仅后者错 ($`c`$) | $`\chi^2`$ | $`p`$ | 结论（$`\alpha=0.05`$） |
+| Paired Comparison | Only First Wrong ($`b`$) | Only Second Wrong ($`c`$) | $`\chi^2`$ | $`p`$ | Verdict ($`\alpha=0.05`$) |
 |---|---:|---:|---:|---:|---|
-| 调参 RBF-SVM vs. 九成员投票 | 6 | 13 | 1.89 | 0.1687 | 不显著 |
-| 线性 SVM vs. 九成员投票 | 19 | 14 | 0.48 | 0.4862 | 不显著 |
-| 线性 SVM vs. 调参 RBF-SVM | 18 | 6 | 5.04 | 0.0247 | 显著（未作多重校正） |
-| 线性 SVM vs. PCA + RBF-SVM | 19 | 10 | 2.21 | 0.1374 | 不显著 |
-| 线性 SVM vs. 收缩 LDA + RBF-SVM | 25 | 33 | 0.84 | 0.3580 | 不显著 |
-| 1-NN vs. 教科书 LDA + 1-NN | 130 | 51 | 33.61 | $`6.72 \times 10^{-9}`$ | **极显著** |
-| 最小距离 vs. 教科书 LDA + 最小距离 | 136 | 31 | 64.77 | $`8.88 \times 10^{-16}`$ | **极显著** |
-| 教科书 LDA + 1-NN vs. 收缩 LDA + 1-NN | 40 | 26 | 2.56 | 0.1096 | 不显著 |
+| Tuned RBF-SVM vs. 9-Member Ensemble | 6 | 13 | 1.89 | 0.1687 | Not significant |
+| Linear SVM vs. 9-Member Ensemble | 19 | 14 | 0.48 | 0.4862 | Not significant |
+| Linear SVM vs. Tuned RBF-SVM | 18 | 6 | 5.04 | 0.0247 | Significant (uncorrected) |
+| Linear SVM vs. PCA + RBF-SVM | 19 | 10 | 2.21 | 0.1374 | Not significant |
+| Linear SVM vs. Shrinkage LDA + RBF-SVM | 25 | 33 | 0.84 | 0.3580 | Not significant |
+| 1-NN vs. Textbook LDA + 1-NN | 130 | 51 | 33.61 | $`6.72 \times 10^{-9}`$ | **Highly significant** |
+| Min-Dist vs. Textbook LDA + Min-Dist | 136 | 31 | 64.77 | $`8.88 \times 10^{-16}`$ | **Highly significant** |
+| Textbook LDA + 1-NN vs. Shrinkage LDA + 1-NN | 40 | 26 | 2.56 | 0.1096 | Not significant |
 
-考虑到多重比较膨胀（8 次独立检验在 $`\alpha=0.05`$ 下家族错误率约 $`1 - 0.95^8 = 34\%`$），仅将 $`p < 10^{-4}`$ 的结果作为强统计结论，其余小幅差值均谨慎表述为“方向一致”或“无显著提升”。
-
----
-
-## 6. 技术 FAQ
-
-**Q1：为何优先做线性特征提取（PCA/LDA），而不是特征选择？**  
-ISOLET 的 617 维是密集声学谱特征，单维信息分散且彼此高度相关，单维子集选择难以保留完整判别结构。线性特征提取通过线性组合聚合跨维相关性，LDA 证明仅 25 个线性方向即可保留绝大部分类间判别信息。
-
-**Q2：为什么 LDA 降维后 1-NN 大幅提升，而线性 SVM 反而略降？**  
-1-NN 与最小距离依赖等权欧氏距离，无法自动屏蔽 617 维中与分类无关的噪声方向；LDA 利用标签剔除了无关方向并完成白化，因此弱分类器获益极显著（$`p < 10^{-8}`$）。而 SVM 通过最大间隔本身就能在 617 维中自适应赋权，强行压至 25 维会丢弃少量边缘判别信息（线性 SVM 错数由 62 增至教科书 LDA 的 94 或收缩 LDA 的 103）。
-
-**Q3：为什么最小距离分类器在 25 维 LDA 空间表现接近 1-NN？**  
-最小距离分类器等价于“高斯分布 + 等协方差球形分布 + 等先验”下的贝叶斯最优决策。原始 617 维空间完全违背该假设（仅 87.43%）；而在白化后的 25 维 LDA 空间中，类内协方差被归一化为单位阵，假设近似成立，故最小距离跃升至 94.16%（收缩 LDA 下与 1-NN 同为 94.55%）。
-
-**Q4：元音分组是否存在“事后凑数”风险？**  
-不存在。分组完全依据英语音系学事实（字母名主元音）在实验前先验确定，且从未参与任何模型训练；三种机制迥异的分类器一致给出 78.0% / 81.8% / 81.5% 的同组错误占比，进一步排除了偶然性。
-
-**Q5：本研究对实际语音系统与后续工作的启示是什么？**  
-1. **边缘端部署**：在算力/存储受限场景下，25 维收缩 LDA 前端配合轻量化分类器即可逼近 617 维全特征性能（差距仅 0.51 pp），特征存储压缩近 25 倍。  
-2. **精度突破方向**：继续堆叠通用分类器收益极微，更有效的方向是采用层次化结构（先判元音组、再针对组内辅音细分类）、对 M–N / B–E 等易混对引入代价敏感损失，或在原始语音波形/频谱上结合端到端深度学习提取辅音过渡特征。
+Because 8 independent tests at $`\alpha=0.05`$ inflate the family-wise error rate to $`1 - 0.95^8 = 34\%`$, only $`p < 10^{-4}`$ is treated as strong statistical evidence; smaller differences are reported cautiously as directional or non-significant.
 
 ---
 
-## 7. 核心数字速查表（统一口径）
+## 6. Technical FAQ
 
-| 指标 | 数值 | 来源脚本 |
+**Q1: Why prefer linear feature extraction (PCA/LDA) over feature selection?**  
+ISOLET's 617 features are dense, strongly correlated spectral descriptors whose discriminative signal is spread across many coordinates. Linear extraction aggregates cross-feature correlations, and LDA shows that just 25 linear combinations preserve nearly all class-discriminative information.
+
+**Q2: Why does LDA dramatically improve 1-NN while slightly hurting Linear SVM?**  
+1-NN and Minimum Distance rely on unweighted Euclidean distance and cannot suppress noisy axes in 617D; LDA's supervised projection and whitening remove noise ($`p < 10^{-8}`$). SVM already learns max-margin weights directly in 617D, so projecting down to 25D discards a small amount of boundary detail (Linear SVM errors rise from 62 to 94 for textbook LDA and 103 for shrinkage LDA).
+
+**Q3: Why does Minimum Distance match 1-NN in 25D LDA space?**  
+Minimum Distance is Bayes-optimal under spherical equal-covariance Gaussians with equal priors. Raw 617D violates this assumption badly (87.43%), whereas whitened 25D LDA normalizes within-class covariance to the identity matrix, lifting Minimum Distance to 94.16% (and matching 1-NN at 94.55% under shrinkage LDA).
+
+**Q4: Could the 8-group vowel partition suffer from post-hoc data snooping?**  
+No. The grouping is defined a priori from English phonology (letter-name primary vowels) before inspecting any errors and is never used during training. Three distinct classifier families independently produce 78.0%, 81.8%, and 81.5% within-group error shares, ruling out coincidence.
+
+**Q5: What are the practical takeaways for speech systems and future work?**  
+1. **Edge deployment**: Under compute/memory constraints, a 25D shrinkage-LDA frontend paired with a lightweight classifier nearly matches full 617D performance (within 0.51 pp) while compressing feature storage by ~25×.  
+2. **Breaking the accuracy ceiling**: Stacking generic classifiers yields negligible gains. More promising directions include hierarchical classification (vowel group first, then targeted consonant discrimination), cost-sensitive losses for confusable pairs like M–N and B–E, or end-to-end deep models on raw waveforms/spectrograms to capture transient consonant cues.
+
+---
+
+## 7. Reference Table of Core Numbers (Unified Protocol)
+
+| Metric | Value | Source Script |
 |---|---|---|
-| 样本总数 / 类别 / 维数 | 7797（7800 − 3）/ 26 / 617 | `common.py` |
-| 官方划分（说话人不重叠） | 训练 6238（120 人）/ 测试 1559（30 人） | `experiment_speaker.py` |
-| PCA 95% 方差维数 | 166（3898 样本）/ 170（官方训练 6238）/ 173（全样本 7797） | `experiment_matrix.py` |
-| LDA 维数上限 | $`c - 1 = 25`$；$`\kappa(S_w) = 1.015 \times 10^5`$ | `experiment_error.py` |
-| 原特征 617 维（最小距离 / 1-NN / 线性 SVM / RBF-SVM） | 196 / 178 / 62 / 62 错（最优 96.02%） | `experiment_matrix.py` |
-| 教科书 LDA 25 维（最小距离 / 1-NN / 线性 SVM / RBF-SVM） | 91 / 99 / 94 / 81 错（最优 94.80%） | `experiment_matrix.py` |
-| 收缩 LDA 25 维（最小距离 / 1-NN / RBF-SVM） | 85（94.55%）/ 85（94.55%）/ 70（95.51%）错 | `experiment_significance.py` |
-| 5 折 CV 选参 RBF-SVM（`C=10, c=2`） | 96.79%（50 错，95% CI `[95.92%, 97.67%]`） | `experiment_tuning.py` |
-| 九成员硬投票 / 投票理论上限 | 96.34%（57 错）/ 98.59%（22 个共同错） | `experiment_fusion.py` |
-| 同元音组错误占比（最小距离 / 1-NN / RBF-SVM） | 78.0% / 81.8% / 81.5% | `experiment_error.py` |
-| 质心距离 vs. 混淆（325 对） | Spearman $`\rho = -0.408`$，$`p = 1.83 \times 10^{-14}`$；组内混淆为跨组 16.0 倍 | `experiment_error.py` |
-| 26 类合并为 8 元音组重训（LDA 最小距离 / 1-NN / RBF-SVM） | 98.65% / 98.33% / 99.42% | `experiment_collapse.py` |
-| 随机划分虚高 / 陌生说话人落差（线性 SVM） | +0.75 pp / −0.71 pp | `experiment_speaker.py` |
-| 单样本分辨率 / 96% 附近 95% CI | 1 样本 = 0.064 pp / ±0.97 pp | `experiment_significance.py` |
+| Total samples / classes / dims | 7,797 (7,800 − 3) / 26 / 617 | `common.py` |
+| Official split (speaker-disjoint) | 6,238 train (120 speakers) / 1,559 test (30 speakers) | `experiment_speaker.py` |
+| PCA 95% variance dimension | 166 (3,898) / 170 (official 6,238) / 173 (all 7,797) | `experiment_matrix.py` |
+| LDA rank cap & conditioning | $`c - 1 = 25`$; $`\kappa(S_w) = 1.015 \times 10^5`$ | `experiment_error.py` |
+| Raw 617D (Min-Dist / 1-NN / Linear SVM / RBF-SVM) | 196 / 178 / 62 / 62 errors (best 96.02%) | `experiment_matrix.py` |
+| Textbook LDA 25D (Min-Dist / 1-NN / Linear SVM / RBF-SVM) | 91 / 99 / 94 / 81 errors (best 94.80%) | `experiment_matrix.py` |
+| Shrinkage LDA 25D (Min-Dist / 1-NN / RBF-SVM) | 85 (94.55%) / 85 (94.55%) / 70 (95.51%) errors | `experiment_significance.py` |
+| 5-fold CV-tuned RBF-SVM (`C=10, c=2`) | 96.79% (50 errors, 95% CI `[95.92%, 97.67%]`) | `experiment_tuning.py` |
+| 9-member ensemble / voting ceiling | 96.34% (57 errors) / 98.59% (22 shared errors) | `experiment_fusion.py` |
+| Within-vowel-group error share (Min-Dist / 1-NN / RBF-SVM) | 78.0% / 81.8% / 81.5% | `experiment_error.py` |
+| Centroid distance vs. confusion (325 pairs) | Spearman $`\rho = -0.408`$, $`p = 1.83 \times 10^{-14}`$; within-group 16.0× cross-group | `experiment_error.py` |
+| 26 → 8 vowel-group retrain (LDA Min-Dist / 1-NN / RBF-SVM) | 98.65% / 98.33% / 99.42% | `experiment_collapse.py` |
+| Random-split inflation / unseen-speaker drop (Linear SVM) | +0.75 pp / −0.71 pp | `experiment_speaker.py` |
+| Single-sample resolution / 95% CI near 96% | 1 sample = 0.064 pp / ±0.97 pp | `experiment_significance.py` |
