@@ -28,7 +28,9 @@ Each spoken utterance in ISOLET is pre-extracted as 617 real numbers—a vector 
 
 For a symmetric square matrix $`A`$, $`x^{\mathsf T}Ax`$ outputs a scalar that acts like a "matrix-weighted score" for vector $`x`$. For example, given
 
-$$A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}, \qquad x = (3, 2)^{\mathsf T},$$
+```math
+A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}, \qquad x = (3, 2)^{\mathsf T},
+```
 
 we have
 
@@ -64,7 +66,9 @@ In `experiments/experiment_matrix.py`, the 25 directions selected by "K-L Mean D
 
 Describing the shape of a 2D point cloud requires three numbers: the $`x`$-variance $`\sigma_x^2`$, the $`y`$-variance $`\sigma_y^2`$, and the covariance $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$, assembled into the symmetric covariance matrix:
 
-$$\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}.$$
+```math
+\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}.
+```
 
 ### Hand-Calculated Example
 
@@ -74,7 +78,9 @@ For four points $`(1,1), (2,3), (3,2), (4,4)`$ with mean $`(2.5, 2.5)`$, centeri
 
 Thus the sample covariance matrix is
 
-$$\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}.$$
+```math
+\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}.
+```
 
 $`\sigma_{xy} > 0`$ indicates the cloud is stretched along the bottom-left to top-right diagonal—geometrically a tilted ellipse.
 
@@ -92,7 +98,9 @@ $$Au = \lambda u.$$
 
 For the Section 3 covariance matrix
 
-$$\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix},$$
+```math
+\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix},
+```
 
 the eigenvectors are $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$ ($`\lambda_1 = 2.25`$) and $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$ ($`\lambda_2 = 0.25`$). They align exactly with the major and minor axes of the ellipse and are orthogonal (the spectral theorem for real symmetric matrices guarantees real non-negative eigenvalues and mutually orthogonal eigenvectors).
 
@@ -124,7 +132,9 @@ $$W^{\mathsf T} S_w W = I.$$
 
 Using the Section 3 matrix, we obtain
 
-$$W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix},$$
+```math
+W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix},
+```
 
 which satisfies $`W^{\mathsf T}\Sigma W = I`$.
 

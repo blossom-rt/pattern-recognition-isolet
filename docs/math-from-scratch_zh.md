@@ -28,7 +28,9 @@ ISOLET 的每条语音已预先提取为 617 个实数，即一个向量 $`x = (
 
 对对称方阵 $`A`$，$`x^{\mathsf T}Ax`$ 输出一个标量，可视为“用矩阵 $`A`$ 给向量 $`x`$ 加权打分”。例如取
 
-$$A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}, \qquad x = (3, 2)^{\mathsf T},$$
+```math
+A = \begin{pmatrix}1 & 0 \\ 0 & 100\end{pmatrix}, \qquad x = (3, 2)^{\mathsf T},
+```
 
 则有
 
@@ -64,7 +66,9 @@ $$x^{\mathsf T}Ax = 3^2 \times 1 + 2^2 \times 100 = 9 + 400 = 409.$$
 
 二维点云的形状需要三个数描述：$`x`$ 方差 $`\sigma_x^2`$、$`y`$ 方差 $`\sigma_y^2`$ 以及协方差 $`\sigma_{xy} = \frac{1}{n}\sum_i (x_i - \bar{x})(y_i - \bar{y})`$，组成对称协方差矩阵：
 
-$$\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}.$$
+```math
+\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\end{pmatrix}.
+```
 
 ### 手算示例
 
@@ -74,7 +78,9 @@ $$\Sigma = \begin{pmatrix}\sigma_x^2 & \sigma_{xy} \\ \sigma_{xy} & \sigma_y^2\e
 
 由此得到样本协方差矩阵：
 
-$$\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}.$$
+```math
+\Sigma = \begin{pmatrix}1.25 & 1.0 \\ 1.0 & 1.25\end{pmatrix}.
+```
 
 $`\sigma_{xy} > 0`$ 表示点云沿左下—右上方向拉长，几何上是一团倾斜的椭圆。
 
@@ -92,7 +98,9 @@ $$Au = \lambda u.$$
 
 对第 3 节的协方差矩阵
 
-$$\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix},$$
+```math
+\Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix},
+```
 
 其特征向量为 $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$（$`\lambda_1 = 2.25`$）与 $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$（$`\lambda_2 = 0.25`$），二者恰好对应椭圆的长轴与短轴且互相垂直（实对称矩阵谱定理保证特征值实且非负、特征向量两两正交）。
 
@@ -124,7 +132,9 @@ $$W^{\mathsf T} S_w W = I.$$
 
 以第 3 节矩阵为例，白化矩阵为
 
-$$W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix},$$
+```math
+W = \begin{pmatrix}0.707 & 0.707 \\ 0.707 & -0.707\end{pmatrix}\begin{pmatrix}1/\sqrt{2.25} & 0 \\ 0 & 1/\sqrt{0.25}\end{pmatrix} = \begin{pmatrix}0.471 & 1.414 \\ 0.471 & -1.414\end{pmatrix},
+```
 
 可验证 $`W^{\mathsf T}\Sigma W = I`$。
 
