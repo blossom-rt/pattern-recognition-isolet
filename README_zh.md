@@ -85,7 +85,7 @@ pattern-recognition-isolet/
 │       ├── error-structure.png        # 论文图 2
 │       └── pca2d-centroids.png        # 补充图：二维 PCA 类中心分布
 ├── docs/                              # 配套中英双语技术文档（默认英文，*_zh.md 为中文）
-│   ├── math-from-scratch_zh.md        # 数学直觉篇：方差、协方差、PCA、LDA 白化与收缩估计（EN: math-from-scratch.md）
+│   ├── math-from-scratch_zh.md        # 数学通俗篇：方差、协方差、PCA、LDA 白化与收缩估计（EN: math-from-scratch.md）
 │   ├── math-foundations_zh.md         # 数学推导篇：KL 变换、Fisher 准则、SVM、MDS、t-SNE 与检验（EN: math-foundations.md）
 │   └── methods-and-faq_zh.md          # 实验方法论、防泄漏口径与技术 FAQ（EN: methods-and-faq.md）
 └── scripts/
