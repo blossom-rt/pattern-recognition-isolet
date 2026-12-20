@@ -40,7 +40,7 @@
 | PCA (95% var) | 170 | 197 | 180 | 77 | **53*** | 96.60 |
 | LDA (textbook) | 25 | 91 | 99 | 94 | **81** | 94.80 |
 | MDS (classical) | 2 | 1063 | 1160 | 1054 | **1053** | 32.46 |
-| t-SNE (`perp=30`) | 2 | 523 | **236** | 417 | 351 | 84.86 |
+| t-SNE (`perplexity=30`) | 2 | 523 | **236** | 417 | 351 | 84.86 |
 
 *\*The 53 errors on PCA + RBF-SVM stem from `gamma='scale'` scaling with dimension; see [`experiments/experiment_gamma.py`](experiments/experiment_gamma.py) and [`experiments/output/summary_gamma.md`](experiments/output/summary_gamma.md).*
 
@@ -138,6 +138,6 @@ python experiments/run_all.py
 
 - **Code** (`experiments/`, `scripts/`): [MIT License](LICENSE).
 - **Paper & Documentation** (`paper/`, `docs/`, `README*.md`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- **Dataset**: ISOLET is created by Ron Cole and Mark Fanty (1991), hosted at UCI ML Repository ([DOI: 10.24432/C51G69](https://doi.org/10.24432/C51G69)) under CC BY 4.0.
+- **Dataset**: ISOLET was created by Ron Cole and Mark Fanty (1991) and is hosted at the UCI ML Repository ([DOI: 10.24432/C51G69](https://doi.org/10.24432/C51G69)) under CC BY 4.0.
 
 See [`CITATION.cff`](CITATION.cff) for citation metadata.

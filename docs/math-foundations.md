@@ -171,7 +171,7 @@ The right singular vectors $`V`$ are the PCA principal directions, $`\sigma_i^2/
 
 Random matrix theory (the Marchenko–Pastur law) shows that when $`p/n`$ is non-negligible, the top sample covariance eigenvalues are inflated by approximately $`(1 + \sqrt{p/n})^2`$. On ISOLET ($`p = 617`$):
 
-| Training Samples $`n`$ | $`p/n`$ | Inflation Factor $`(1+\sqrt{p/n})^2`$ | Dimensions for 95% Variance |
+| Fitted Samples $`n`$ | $`p/n`$ | Inflation Factor $`(1+\sqrt{p/n})^2`$ | Dimensions for 95% Variance |
 |---:|---:|---:|---:|
 | 3,898 (50/50 split) | 0.158 | 1.95 | 166 |
 | 6,238 (official train) | 0.099 | 1.73 | 170 |
@@ -207,7 +207,7 @@ Dual problem:
 
 $$\max_{\alpha} \sum_{i=1}^{n}\alpha_i - \frac{1}{2}\sum_{i,j}\alpha_i\alpha_j y_i y_j K(x_i, x_j) \quad \text{s.t.}\quad 0 \le \alpha_i \le C, \enspace \sum_{i=1}^{n}\alpha_i y_i = 0.$$
 
-By KKT complementary slackness, only samples on or inside the margin have $`\alpha_i > 0`$ (support vectors).
+By KKT complementary slackness, only samples on or violating the margin have $`\alpha_i > 0`$ (support vectors).
 
 ### 9.2 RBF Kernel Width and Dimension-Invariant Parameterization
 

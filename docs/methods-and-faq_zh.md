@@ -72,7 +72,7 @@ LDA 最大化广义瑞利商 $`J(w) = \frac{w^{\mathsf T}S_b w}{w^{\mathsf T}S_w
 
 ### 3.1 RBF 核宽度与特征维数的耦合（`experiment_gamma.py`）
 
-表 2 中 PCA 170 维 + RBF-SVM 得 53 错，看似优于 617 维原特征的 62 错。原因在于 `sklearn` 默认 `gamma='scale'` 定义为 $`\gamma = \frac{1}{p \cdot \mathrm{Var}(X)}`$，与特征维数 $`p`$ 强耦合。将核宽按训练集中位平方距离归一为维数无关参数 $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ 后，在相同 $`c`$ 下原特征与 PCA 表现几乎一致（$`C=1, c=2`$ 时分别为 53 错与 52 错；$`C=10, c=2`$ 时原特征可达 50 错）。这说明 53 错是默认超参随维数漂移的假象，并非降维收益。
+README 表 1 中 PCA 170 维 + RBF-SVM 得 53 错，看似优于 617 维原特征的 62 错。原因在于 `sklearn` 默认 `gamma='scale'` 定义为 $`\gamma = \frac{1}{p \cdot \mathrm{Var}(X)}`$，与特征维数 $`p`$ 强耦合。将核宽按训练集中位平方距离归一为维数无关参数 $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ 后，在相同 $`c`$ 下原特征与 PCA 表现几乎一致（$`C=1, c=2`$ 时分别为 53 错与 52 错；$`C=10, c=2`$ 时原特征可达 50 错）。这说明 53 错是默认超参随维数漂移的假象，并非降维收益。
 
 ### 3.2 严格无泄漏的超参选择（`experiment_tuning.py`）
 
@@ -121,7 +121,7 @@ LDA 最大化广义瑞利商 $`J(w) = \frac{w^{\mathsf T}S_b w}{w^{\mathsf T}S_w
 | 617 维原特征 + 1-NN | 88.58%（178 错） | 97.63%（37 错） | **98.33%**（26 错，+152 样本） |
 | 617 维原特征 + RBF-SVM | 96.02%（62 错） | 99.10%（14 错） | **99.42%**（9 错） |
 
-三条机制不同的流水线在合并后全部逼近饱和，直接证实 26 类中的残余错误主要来自同元音组内细分。
+四条流水线在合并后全部逼近饱和，直接证实 26 类中的残余错误主要来自同元音组内细分。
 
 ---
 
@@ -171,7 +171,7 @@ ISOLET 的 617 维是密集声学谱特征，单维信息分散且彼此高度�
 | 样本总数 / 类别 / 维数 | 7797（7800 − 3）/ 26 / 617 | `common.py` |
 | 官方划分（说话人不重叠） | 训练 6238（120 人）/ 测试 1559（30 人） | `experiment_speaker.py` |
 | PCA 95% 方差维数 | 166（3898 样本）/ 170（官方训练 6238）/ 173（全样本 7797） | `experiment_matrix.py` |
-| LDA 维数上限 | $`c - 1 = 25`$；$`\kappa(S_w) = 1.015 \times 10^5`$ | `experiment_error.py` |
+| LDA 维数上限与条件数 | $`c - 1 = 25`$；$`\kappa(S_w) = 1.015 \times 10^5`$ | `experiment_error.py` |
 | 原特征 617 维（最小距离 / 1-NN / 线性 SVM / RBF-SVM） | 196 / 178 / 62 / 62 错（最优 96.02%） | `experiment_matrix.py` |
 | 教科书 LDA 25 维（最小距离 / 1-NN / 线性 SVM / RBF-SVM） | 91 / 99 / 94 / 81 错（最优 94.80%） | `experiment_matrix.py` |
 | 收缩 LDA 25 维（最小距离 / 1-NN / RBF-SVM） | 85（94.55%）/ 85（94.55%）/ 70（95.51%）错 | `experiment_significance.py` |

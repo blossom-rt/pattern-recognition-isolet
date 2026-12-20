@@ -102,7 +102,7 @@ For the Section 3 covariance matrix
 \Sigma = \begin{pmatrix}1.25 & 1 \\ 1 & 1.25\end{pmatrix},
 ```
 
-the eigenvectors are $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$ ($`\lambda_1 = 2.25`$) and $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$ ($`\lambda_2 = 0.25`$). They align exactly with the major and minor axes of the ellipse and are orthogonal (the spectral theorem for real symmetric matrices guarantees real non-negative eigenvalues and mutually orthogonal eigenvectors).
+the eigenvectors are $`u_1 = \frac{1}{\sqrt{2}}(1, 1)`$ ($`\lambda_1 = 2.25`$) and $`u_2 = \frac{1}{\sqrt{2}}(1, -1)`$ ($`\lambda_2 = 0.25`$). They align exactly with the major and minor axes of the ellipse and are orthogonal (the spectral theorem for real symmetric matrices guarantees real eigenvalues and mutually orthogonal eigenvectors, and positive semi-definiteness of covariance matrices ensures they are non-negative).
 
 ### Why Must the Maximum-Variance Direction Be an Eigenvector?
 
@@ -167,7 +167,7 @@ Fisher's criterion maximizes the ratio of between-class to within-class scatter 
 On ISOLET, $`S_w`$ has condition number $`\kappa(S_w) = 1.015 \times 10^5`$, so estimation noise along tiny-eigenvalue directions is amplified during whitening. Trace-preserving shrinkage $`\hat{S}_w = (1-\alpha)S_w + \alpha\frac{\mathrm{tr}(S_w)}{p}I`$ lifts the smallest eigenvalues:
 
 - **Hand-calculated intuition**: If eigenvalues are $`(100, 1, 0.0001)`$ (condition number $`10^6`$, mean 33.7), setting $`\alpha = 0.1`$ shifts them to roughly $`(93.4, 4.27, 3.37)`$, dropping the condition number to 28.
-- **Back to ISOLET**: Shrinkage LDA cuts 25D 1-NN errors from 99 to 85 (94.55%), and brings 25D RBF-SVM to 70 errors (95.51%—trailing 617D raw features by only 0.51 pp).
+- **Back to ISOLET**: Shrinkage LDA cuts 25D 1-NN errors from 99 to 85 (94.55%), and brings 25D RBF-SVM to 70 errors (95.51%—trailing 617D raw features by only 0.51 percentage points (pp)).
 
 ---
 
@@ -175,7 +175,7 @@ On ISOLET, $`S_w`$ has condition number $`\kappa(S_w) = 1.015 \times 10^5`$, so 
 
 1. **Minimum Distance**: Assigns a sample to the nearest class centroid; equivalent to Bayes optimal decision under spherical equal-covariance Gaussians, hence highly sensitive to feature scaling (raw 87.43% → whitened LDA 94.16%).
 2. **$`k`$-Nearest Neighbors**: Distribution-free, but Euclidean distance concentration degrades performance in high dimensions. On raw ISOLET features, 1-NN scores 88.58% (178 errors) and 5-NN scores 91.28% (136 errors). In the 9-member voting ensemble, **5-NN** has the lowest individual accuracy yet the lowest error Jaccard similarity with Linear SVM (**0.253**), providing the highest complementary diversity.
-3. **SVM and RBF Kernel-Width Coupling**: SVM maximizes the classification margin, with the boundary determined solely by support vectors. In the RBF kernel $`K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)`$, `scikit-learn`'s default `gamma='scale'` equals $`\frac{1}{p \cdot \mathrm{Var}(X)}`$ and drifts with feature dimension $`p`$. Normalizing kernel width by the training-set median squared distance $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ makes raw 617D and 170D PCA match closely at the same $`c`$ (53 vs. 52 errors at $`C=1, c=2`$), proving that the 53 errors of PCA + RBF-SVM in Table 1 are a default-hyperparameter scaling artifact rather than a dimensionality-reduction gain.
+3. **SVM and RBF Kernel-Width Coupling**: SVM maximizes the classification margin, with the boundary determined solely by support vectors. In the RBF kernel $`K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)`$, `scikit-learn`'s default `gamma='scale'` equals $`\frac{1}{p \cdot \mathrm{Var}(X)}`$ and drifts with feature dimension $`p`$. Normalizing kernel width by the training-set median squared distance $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ makes raw 617D and 170D PCA match closely at the same $`c`$ (53 vs. 52 errors at $`C=1, c=2`$), proving that the 53 errors of PCA + RBF-SVM in README Table 1 are a default-hyperparameter scaling artifact rather than a dimensionality-reduction gain.
 
 ---
 

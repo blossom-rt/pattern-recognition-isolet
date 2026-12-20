@@ -72,7 +72,7 @@ LDA maximizes the generalized Rayleigh quotient $`J(w) = \frac{w^{\mathsf T}S_b 
 
 ### 3.1 RBF Kernel-Width Coupling with Dimensionality (`experiment_gamma.py`)
 
-In Table 1, 170D PCA + RBF-SVM gets 53 errors, seemingly beating raw 617D (62 errors). This occurs because `scikit-learn`'s default `gamma='scale'` ($`\gamma = \frac{1}{p \cdot \mathrm{Var}(X)}`$) couples tightly with feature dimension $`p`$. Re-parameterizing kernel width via the training-set median squared distance $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ makes raw 617D and PCA perform nearly identically at matched $`c`$ (53 vs. 52 errors at $`C=1, c=2`$; raw 617D reaches 50 errors at $`C=10, c=2`$). The apparent PCA advantage under default settings is therefore a kernel-scale artifact.
+In README Table 1, 170D PCA + RBF-SVM gets 53 errors, seemingly beating raw 617D (62 errors). This occurs because `scikit-learn`'s default `gamma='scale'` ($`\gamma = \frac{1}{p \cdot \mathrm{Var}(X)}`$) couples tightly with feature dimension $`p`$. Re-parameterizing kernel width via the training-set median squared distance $`\gamma = c / \mathrm{median}(\lVert x_i - x_j \rVert^2)`$ makes raw 617D and PCA perform nearly identically at matched $`c`$ (53 vs. 52 errors at $`C=1, c=2`$; raw 617D reaches 50 errors at $`C=10, c=2`$). The apparent PCA advantage under default settings is therefore a kernel-scale artifact.
 
 ### 3.2 Leakage-Free Hyperparameter Selection (`experiment_tuning.py`)
 
@@ -121,7 +121,7 @@ Holding features, training split, and classifiers fixed, we collapse the 26 lett
 | Raw 617D + 1-NN | 88.58% (178 err) | 97.63% (37 err) | **98.33%** (26 err, +152 samples) |
 | Raw 617D + RBF-SVM | 96.02% (62 err) | 99.10% (14 err) | **99.42%** (9 err) |
 
-All pipelines saturate near 98.3%–99.4% once within-vowel distinctions are removed, confirming that residual 26-class errors stem primarily from within-group consonant discrimination.
+All pipelines saturate near 98.3%–99.4% once within-vowel distinctions are removed, confirming that residual 26-class errors stem primarily from within-group letter discrimination.
 
 ---
 
